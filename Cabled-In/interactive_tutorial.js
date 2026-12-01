@@ -34,12 +34,21 @@ class InteractiveTutorial {
     this.isClimaxActive = false;
     this.climaxExplosionIndex = 0;
     this.climaxExplosionTimer = 0;
+    this._climaxBugTimeouts = [];
 
     // Tracking player actions during practice phases
     this.startPlayerPos = { x: 0, y: 0 };
     this.distanceTraveled = 0;
     this.hasBrakedWithSpace = false;
     this.hasBounced = false;
+    this.hasOpenedCloset = false;
+    this.hasPurchasedShopItem = false;
+    this.hasFiredCannon = false;
+    this.hasDefeatedBoss = false;
+    this.isPowerupModalWalkthrough = false;
+    this.isDedicatedPowerupTutorial = false;
+    this.dedicatedPowerupStep = null;
+    this.powerupCardArrowIndex = 0;
     this.targetRack = null;
     this.sourceRack = null;
     this.chainHops = [];
@@ -67,6 +76,7 @@ class InteractiveTutorial {
               <span class="tg-mascot-name">CHIPPY THE CABLE CART</span>
               <span class="tg-step-badge" id="tg-step-badge">LESSON 1 OF 12</span>
             </div>
+            <button type="button" class="tg-btn-skip" id="tg-btn-skip">SKIP TUTORIAL ⏭️</button>
           </div>
           <div class="tg-dialogue-body">
             <h3 class="tg-dialogue-title" id="tg-dialogue-title">HELLO BUDDY!</h3>
@@ -107,10 +117,17 @@ class InteractiveTutorial {
       e.stopPropagation();
       this.advanceArrow();
     });
+
+    // Event listener for skip tutorial button
+    document.getElementById('tg-btn-skip')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      this.skip();
+    });
   }
 
   // ==========================================================================
-  // Start & End Interactive Tutorial
+  // Start, Skip & End Interactive Tutorial
   // ==========================================================================
   start() {
     this.isActive = true;
@@ -122,12 +139,34 @@ class InteractiveTutorial {
     this.isClimaxActive = false;
     this.climaxExplosionIndex = 0;
     this.climaxExplosionTimer = 0;
+    if (Array.isArray(this._climaxBugTimeouts)) {
+      this._climaxBugTimeouts.forEach(id => clearTimeout(id));
+    }
+    this._climaxBugTimeouts = [];
+
+    this.distanceTraveled = 0;
+    this.hasBrakedWithSpace = false;
+    this.hasBounced = false;
+    this.hasOpenedCloset = false;
+    this.hasPurchasedShopItem = false;
+    this.hasFiredCannon = false;
+    this.hasDefeatedBoss = false;
+    this.isPowerupModalWalkthrough = false;
+    this.isDedicatedPowerupTutorial = false;
+    this.dedicatedPowerupStep = null;
+    this.powerupCardArrowIndex = 0;
+    this.targetRack = null;
+    this.sourceRack = null;
+    this.chainHops = [];
     this.chosenPowerup = null;
 
-    // Configure game state for clean tutorial
+    // Configure game state for clean tutorial from scratch
     this.game.isTutorialMode = true;
     this.game.activeScenarioId = 'beginner';
-    this.game.startGame('beginner');
+    this.game.activeBoss = null;
+    this.game.bugBoss = null;
+    this.game.smallBugs = [];
+    this.game.startGame('beginner', true);
 
     // Start with 0 credits and 0 cannon charges so tools are locked until unlocked in their respective lessons!
     this.game.credits = 0;
@@ -142,9 +181,47 @@ class InteractiveTutorial {
     this.loadStep(0, 0);
   }
 
+  skip() {
+    this.stop();
+    this.isPowerupModalWalkthrough = false;
+    this.isDedicatedPowerupTutorial = false;
+    this.climaxTimer = 0;
+    this.isClimaxActive = false;
+
+    if (this.game) {
+      this.game.isBossRewardOpen = false;
+      this.game.bossRewardModal?.classList.add('hidden');
+      this.clearAllActiveErrors();
+      this.game.activeBoss = null;
+      this.game.bugBoss = null;
+      this.game.bossSpawned = false;
+      this.game.bossHudBanner?.classList.add('hidden');
+      if (this.game.bossHostRack) {
+        this.game.bossHostRack.isBossHost = false;
+        this.game.bossHostRack = null;
+      }
+      this.game.credits = Math.max(100, this.game.credits || 100);
+      this.game.cannonCharges = Math.max(1, this.game.cannonCharges || 1);
+      this.game.gameTime = 0;
+      this.game.currentBossWave = 0;
+      this.game.updateCreditsUI?.();
+      this.game.updateBuffDisplay?.();
+      this.game.triggerCableError?.();
+      this.game.triggerAuthLockoutError?.();
+      this.game.sound?.playUpgrade?.();
+      this.game.showTemporaryToast?.('⏭️ TUTORIAL SKIPPED // SHIFT STARTED!', '⚡');
+    }
+  }
+
   stop() {
     this.isActive = false;
     this.isFrozen = false;
+    this.isClimaxActive = false;
+    this.climaxTimer = 0;
+    if (Array.isArray(this._climaxBugTimeouts)) {
+      this._climaxBugTimeouts.forEach(id => clearTimeout(id));
+    }
+    this._climaxBugTimeouts = [];
     this.game.isTutorialMode = false;
     if (this.guideCard) this.guideCard.classList.add('hidden');
     if (this.climaxBanner) this.climaxBanner.classList.add('hidden');
@@ -356,15 +433,15 @@ class InteractiveTutorial {
       },
 
       // ----------------------------------------------------------------------
-      // STEP 4: Basic Error 2 - PIN to Grant Access (Auth Lockout)
+      // STEP 4: Basic Error 2 - Click Terminal to Fix PIN Error (Auth Lockout)
       // ----------------------------------------------------------------------
       {
         id: 'error_pin',
-        badge: 'LESSON 5 // FIXING BOO-BOOS: SECRET CODES',
-        title: 'ERROR 2: THE SECRET 4-DIGIT PIN! 🔑🔐',
+        badge: 'LESSON 5 // FIXING BOO-BOOS: PIN ERROR',
+        title: 'ERROR 2: THE AUTH LOCKOUT! 🔑🔐',
         slides: [
           {
-            text: "Look! This yellow flashing computer box is locked with a secret combination lock! ⚠️🔒",
+            text: "Look! This yellow flashing computer box is locked out with a PIN Error! ⚠️🔒",
             targetType: 'world',
             getTarget: () => {
               if (this.targetRack) return { x: this.targetRack.x + this.targetRack.width / 2, y: this.targetRack.y + this.targetRack.height / 2 };
@@ -373,7 +450,7 @@ class InteractiveTutorial {
             color: '#ffb800'
           },
           {
-            text: "First, skate up to the yellow box and press [E] to read the 4 secret numbers into your clipboard! 📋🔢",
+            text: "First, skate up to the yellow box and press [E] to scan the locked server into your coms log! 📋🔍",
             targetType: 'world',
             getTarget: () => {
               if (this.targetRack) return { x: this.targetRack.x + this.targetRack.width / 2, y: this.targetRack.y + this.targetRack.height / 2 };
@@ -382,7 +459,7 @@ class InteractiveTutorial {
             color: '#ffb800'
           },
           {
-            text: "Then, skate down to the Big Boss Terminal Desk at the south wall, press [E] to use the computer, and type in the secret numbers! 💻⌨️",
+            text: "Then, skate down to the Big Boss Terminal Desk at the south wall and simply CLICK on it (or press [E]) to instantly fix the PIN error! 💻✨",
             targetType: 'world',
             getTarget: () => ({ x: this.game.nocDesk.x + this.game.nocDesk.width / 2, y: this.game.nocDesk.y + this.game.nocDesk.height / 2 }),
             color: '#00f3ff'
@@ -392,8 +469,8 @@ class InteractiveTutorial {
           this.setupAuthError();
         },
         practice: {
-          keyPrompt: 'Read PIN with [E] at yellow rack ➔ Go South to Terminal Desk ➔ Enter PIN!',
-          instruction: 'Scan the 4-digit PIN on foot, then travel to the Master NOC Console Desk at the South wall, press [E], and enter the code!',
+          keyPrompt: 'Scan yellow rack with [E] ➔ Go South to NOC Terminal ➔ Click or press [E]!',
+          instruction: 'Scan the yellow server with [E], then skate to the Master NOC Console Desk at the South wall and click on it (or press [E]) to fix it!',
           checkComplete: () => {
             return this.targetRack && !this.targetRack.isFailing;
           }
@@ -401,7 +478,7 @@ class InteractiveTutorial {
       },
 
       // ----------------------------------------------------------------------
-      // STEP 5: Basic Error 3 - Reboot (Knife Breaker Switch + 5s Hold)
+      // STEP 5: Basic Error 3 - Power Reboot (Hold 3s on Terminal)
       // ----------------------------------------------------------------------
       {
         id: 'error_reboot',
@@ -409,7 +486,7 @@ class InteractiveTutorial {
         title: 'ERROR 3: THE FROZEN ICE POP BOX! ❄️🥶',
         slides: [
           {
-            text: "Brrrr! Look at this icy blue computer box! It's frozen completely solid like an ice pop! ❄️🧊",
+            text: "Brrrr! Look at this icy blue computer box! Its power is frozen completely solid like an ice pop! ❄️🧊",
             targetType: 'world',
             getTarget: () => {
               if (this.targetRack) return { x: this.targetRack.x + this.targetRack.width / 2, y: this.targetRack.y + this.targetRack.height / 2 };
@@ -418,18 +495,18 @@ class InteractiveTutorial {
             color: '#00f3ff'
           },
           {
-            text: "You can't wake it up while it's running! First, skate down to the South Terminal Desk, enter its PIN, and pull the big clunky power lever DOWN! ⚡🕹️",
-            targetType: 'world',
-            getTarget: () => ({ x: this.game.nocDesk.x + this.game.nocDesk.width / 2, y: this.game.nocDesk.y + this.game.nocDesk.height / 2 }),
-            color: '#ffaa00'
-          },
-          {
-            text: "Once the power switch is pulled, skate back to the icy blue box, hold [SPACE] so you don't drift away, and HOLD [E] for 5 full seconds until it beeps happy! ⏱️🎉",
+            text: "First, skate up to the icy blue box and press [E] to scan the power fault! 📋⚡",
             targetType: 'world',
             getTarget: () => {
               if (this.targetRack) return { x: this.targetRack.x + this.targetRack.width / 2, y: this.targetRack.y + this.targetRack.height / 2 };
               return { x: this.game.player.x, y: this.game.player.y };
             },
+            color: '#ffaa00'
+          },
+          {
+            text: "Then skate down to the South NOC Terminal Desk, hold [SPACE] so you don't drift away, and HOLD CLICK (or hold [E]) on the terminal for 3 full seconds to fix the power! ⏱️🎉",
+            targetType: 'world',
+            getTarget: () => ({ x: this.game.nocDesk.x + this.game.nocDesk.width / 2, y: this.game.nocDesk.y + this.game.nocDesk.height / 2 }),
             color: '#00ff9d'
           }
         ],
@@ -437,8 +514,8 @@ class InteractiveTutorial {
           this.setupRebootError();
         },
         practice: {
-          keyPrompt: 'Enter PIN & pull lever at South Terminal ➔ Return to rack & HOLD [E] (5.0s)!',
-          instruction: 'Turn off the breaker switch at the Master Terminal, then skate to the server, hold SPACE to stay still, and hold [E] for 5.0 seconds!',
+          keyPrompt: 'Scan blue rack with [E] ➔ Go to South Terminal & HOLD Click or [E] (3.0s)!',
+          instruction: 'Scan the blue server, then skate to the Master NOC Terminal, hold SPACE to stay still, and hold click or [E] on the terminal for 3.0 seconds!',
           checkComplete: () => {
             return this.targetRack && !this.targetRack.isFailing;
           }
@@ -988,7 +1065,7 @@ class InteractiveTutorial {
       },
       {
         title: "POWERUP 2: PORTABLE FIELD NOC TERMINAL! 💻",
-        text: "A pocket desk! Press [P] to place a mini computer anywhere on the floor so you don't have to skate all the way south to enter PINs or trip switches!",
+        text: "A pocket desk! Press [P] to place a mini terminal anywhere on the floor so you don't have to skate all the way south to fix PIN or power errors!",
         target: cards[1]
       },
       {
@@ -1105,8 +1182,8 @@ class InteractiveTutorial {
         this.dedicatedPowerupStep = 'interact_terminal';
         this.setDialogue(
           'LOOK AT YOUR MINI-DESK! 💻🎉',
-          'Press [E] next to your mobile desk anytime to enter PINs or trip breaker switches without sprinting south! Press [P] to pick it back up!',
-          'Press [E] near it or [P] to pick up!'
+          'Click or hold [E] next to your mobile desk anytime to fix PIN errors or hold 3s to fix power without sprinting south! Press [P] to relocate it!',
+          'Use [E] / Click near it or [P] to relocate!'
         );
         setTimeout(() => this.finishPowerupTutorial(), 4000);
       }
@@ -1191,10 +1268,14 @@ class InteractiveTutorial {
     this.game.showTemporaryToast('🚨 CATASTROPHIC CASCADE FAILURE: ALL 50+ SERVERS OVERHEATING!', '💥');
 
     // Spawn funny small bugs everywhere
+    this._climaxBugTimeouts = [];
     for (let i = 0; i < 8; i++) {
-      setTimeout(() => {
-        this.game.triggerServerBugIncident?.(true);
+      const tid = setTimeout(() => {
+        if (this.isActive && this.isClimaxActive) {
+          this.game.triggerServerBugIncident?.(true);
+        }
       }, i * 400);
+      this._climaxBugTimeouts.push(tid);
     }
   }
 

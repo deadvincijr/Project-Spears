@@ -4311,6 +4311,29 @@ body.perf-optimized .settings-window {
   padding-bottom: 8px;
 }
 
+.tg-btn-skip {
+  margin-left: auto;
+  font-family: var(--font-display, "Orbitron", sans-serif);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #ffb800;
+  background: rgba(255, 184, 0, 0.12);
+  border: 1.5px solid rgba(255, 184, 0, 0.65);
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.tg-btn-skip:hover {
+  color: #030712;
+  background: #ffb800;
+  box-shadow: 0 0 14px rgba(255, 184, 0, 0.6);
+  transform: translateY(-1px);
+}
+
 .tg-mascot-icon {
   font-size: 1.8rem;
   animation: mascotWiggle 2s infinite ease-in-out;

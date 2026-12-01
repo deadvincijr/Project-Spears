@@ -347,4 +347,41 @@
       - Racks violently detonate one after another in a hilarious, runaway chain explosion sequence with screen shake, firework debris, and funny panic toasts (`"💥 RACK-XX DETONATED!"`, `"🔥 THIS IS FINE! EVERYTHING IS FINE! 🔥"`).
       - Concludes with the player cart being comically overwhelmed, triggering a custom Graduation Screen (*"🎓 TUTORIAL COMPLETE // GRADUATION CERTIFIED! YOU SURVIVED THE TUTORIAL... ALMOST!"*) with a button returning directly to the Main Menu.
 
+26. **Merged Updated Features, Wave 4 & 5 Bosses, Tactical Firewall, Heavy Carry Physics, Medkit, Sentry Drone Upgrade, Tri-Link Powerup & Reboot Scan Fix**:
+    - **Server Upgrading (`isUpgraded`)**:
+      - Holding `[E]` or Left Click continuously for **15.0 seconds** on any healthy server rack costs `50 ⚡` and upgrades it (`★` gold/cyan/purple glowing rack).
+      - Upgraded servers have a **40% lower relative error chance** (`pickRackWithUpgradeWeight`, weight `0.6x`) and gain **+5 seconds extra fault buffer** on all error types (including `SERVER_CORRUPTED_FILE`, giving 65s). Persists across save/load.
+    - **Reworked Streamlined NOC Terminal & Reboot Scan Requirement Bug Fix**:
+      - Scanning a failing rack on foot with `[E]` marks `hasBeenInspected = true` (`isRevealed = true`) without requiring 4-digit PIN typing.
+      - Clicking or pressing `[E]` at the NOC Desk or Portable Field Terminal immediately fixes scanned PIN lockouts (or shuts down Bug/Virus servers); holding Click or `[E]` for **3.0 seconds** fixes scanned Power/Reboot faults.
+      - **Bug Fix**: Unscanned `RESTART_REQUIRED` / `HARD_REBOOT` (and PIN) racks are strictly rejected at the terminal until scanned on foot with `[E]`.
+    - **Level 1 Auto-Tutorial with Skip Option & Full Run Reset on Death**:
+      - Starting Beginner Deployment (`beginner`) launches the interactive tutorial with a `SKIP TUTORIAL ⏭️` button (`#tg-btn-skip`).
+      - `resetRunState()` & `Player.reset()` completely wipe all active bosses (Waves 1–5), projectiles, glitch pulses, deployed Firewalls, powerups, upgrades, companions, and gadgets on death (`triggerGameOver`) and fresh start.
+    - **Heavy Carry Slowdown (`-30%` Speed & Acceleration) & Return-to-Closet / Stow**:
+      - Carrying heavy Supplies Closet gear — Fire Extinguisher (`hasFireExtinguisher` / `hasCryoCanister`) or Heavy Restraint Rope (`RestraintRope` / `RackRestraintRope` / `ContainmentWire`) — reduces player top speed and acceleration by 30% (`CONFIG.CLOSET_GEAR_SLOW_MULTIPLIER: 0.70`, bypassed during Kinetic Cannon puck launches).
+      - Players can return heavy gear by pressing `[E]` at the South Supplies Closet, clicking Return in the Closet modal, or stowing/dropping anytime via `[Q]` to immediately recover full speed.
+    - **Supplies Closet Trauma Medkit (`300 ⚡`)**:
+      - Available in the South Supplies Closet modal for `300 ⚡`, instantly restoring operator HP to 100% (`player.hp = player.maxHp`).
+    - **Wave 4 Boss — Corrupted File (`CorruptedFileBoss`) & `SERVER_CORRUPTED_FILE` Fault**:
+      - Visualized as an animated smiley face constructed purely out of flickering green binary `0`s and `1`s, firing 3-way binary packet bursts and expanding data pulse rings.
+      - **3-Phase Execution Protocol**:
+        1. **Phase 1 (`TERMINAL_HOLD`)**: Hold `[E]` continuously for **10.0 seconds** at the NOC Desk or a Portable Terminal without opening the terminal modal.
+        2. **Phase 2 (`ADMIN_PIN_SCAN`)**: Scan **5 highlighted server racks** (`adminTargetRackIds`) on foot with `[E]` to acquire Administrator Permission.
+        3. **Phase 3 (`ROPE_WRAP`)**: Retrieve the Heavy Restraint Rope from the Supplies Closet and wrap around the boss **3 times** (`3 + variantLevel`) to execute it.
+      - **Post-Boss 4 Incident (`SERVER_CORRUPTED_FILE`)**: Defeating Boss 4 unlocks Corrupted File server faults (60s countdown; dev shortcut `[4]`). Resolved by retrieving the Heavy Execution Rope (`RackRestraintRope`) from the Supplies Closet and circling the infected server rack **1 full 360° loop** (+110 ⚡).
+    - **Wave 5 Boss — Hacked Trojan Horse (`TrojanHorseBoss`) & Tactical Firewall (`[R]`)**:
+      - Constantly telegraphs and unleashes high-speed Kinetic-Cannon-velocity charges (`1750+ px/s`) across the warehouse, dealing heavy **45 HP** damage on impact.
+      - **Tactical Firewall Counter-Weapon**: Dispensed from the Supplies Closet (`firewallCharges`, 8s cooldown). Pressing `[R]` freezes world time (`isFirewallAiming`), allowing cursor positioning and orientation rotation (`[Q]/[E]` or scroll wheel), and deploying a literal **Wall of Fire (`FirewallBarrier`)** (`Click`/`[Space]`/`[Enter]`).
+      - **Fire Hazard**: Any server rack touched by a deployed Firewall immediately catches fire (`SERVER_OVERHEAT`, requiring the Fire Extinguisher).
+      - **Victory**: Intercepting **3 charges** (`3 + variantLevel`) with deployed Firewalls incinerates and destroys the Trojan Horse.
+    - **Sentry Auto-Patch Companion Upgrade (`hasPatchDrone`)**:
+      - Tracks unlimited scanned server PINs (`this.scannedPins`) across `AUTH_LOCKOUT`, `SERVER_BUG`, `SERVER_SMALL_VIRUS`, and `RESTART_REQUIRED`/`HARD_REBOOT`.
+      - Pressing `[E]` at the NOC Desk or Portable Terminal **without opening the modal** immediately auto-resolves all scanned auth lockouts, shuts down scanned bug/virus racks, and initiates an on-floor 2.5s `[E]` hold to batch-shutdown & reboot all scanned reboot racks simultaneously.
+      - Also auto-plugs all carried cables simultaneously (including up to 3 Tri-Link cables).
+    - **New Apex Boss Reward — Tri-Link Multi-Scanner & Reel (`tri_link_scanner` / `player.hasTriLink`)**:
+      - Added to the randomized Boss Reward draft pool (and persisted in save/load data).
+      - Pressing `[E]` scans up to the **3 closest** servers at once (prioritizing Boss 4 Admin PIN targets and failing racks) OR grabs and carries up to **3 simultaneous patch/chain wires** (`activeCable` + `extraCables[]`), all highlighted on-screen and on the off-screen radar.
+
+
 

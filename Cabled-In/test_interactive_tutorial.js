@@ -59,12 +59,24 @@ function createMockElement(tag = 'div') {
   };
 }
 
+const appendedById = {};
+const mockBody = createMockElement('body');
+const origAppend = mockBody.appendChild.bind(mockBody);
+mockBody.appendChild = (el) => {
+  if (el && el.id) appendedById[el.id] = el;
+  return origAppend(el);
+};
 global.document = {
-  getElementById: (id) => createMockElement('div'),
+  getElementById: (id) => {
+    if (id === 'tutorial-guide-card' || id === 'tutorial-climax-banner') {
+      return appendedById[id] || null;
+    }
+    return appendedById[id] || createMockElement('div');
+  },
   createElement: (tag) => createMockElement(tag),
   querySelectorAll: () => [createMockElement(), createMockElement(), createMockElement()],
   querySelector: () => createMockElement(),
-  body: createMockElement('body')
+  body: mockBody
 };
 
 global.window = {
@@ -426,6 +438,40 @@ assert.strictEqual(tut2.isFeatureAllowed('cannon'), true, 'Cannon must be allowe
 
 console.log('✓ Test 11 Passed: Braking completion and component gating fully verified.\n');
 
+// ----------------------------------------------------------------------------
+// Test 12: Skip Tutorial Button & Updated PIN / Power Terminal Lessons
+// ----------------------------------------------------------------------------
+console.log('Test 12: Verifying Skip Tutorial functionality and updated PIN/Power lesson text...');
+const skipTestGame = createMockGame();
+let cableFaultTriggered = false;
+let authFaultTriggered = false;
+skipTestGame.triggerCableError = () => { cableFaultTriggered = true; };
+skipTestGame.triggerAuthLockoutError = () => { authFaultTriggered = true; };
+
+const tut3 = new InteractiveTutorial(skipTestGame);
+tut3.start();
+assert.strictEqual(tut3.isActive, true, 'Tutorial should be active before skip');
+assert.strictEqual(tut3.isFrozen, true, 'Tutorial should be frozen before skip');
+assert(tut3.guideCard.innerHTML.includes('tg-btn-skip'), 'Tutorial guide card must include the Skip Tutorial button (#tg-btn-skip)');
+
+// Verify Lesson 5 (error_pin) and Lesson 6 (error_reboot) reflect click/3s-hold mechanics without 4-digit codes
+const pinStep = tut3.getStepDefinitions().find(s => s.id === 'error_pin');
+const rebootStep = tut3.getStepDefinitions().find(s => s.id === 'error_reboot');
+assert(!pinStep.slides.some(s => s.text.includes('4-digit')), 'PIN lesson must not mention a 4-digit code');
+assert(pinStep.slides.some(s => s.text.toLowerCase().includes('click on it')), 'PIN lesson must instruct clicking on the terminal');
+assert(rebootStep.slides.some(s => /3 (full )?seconds/i.test(s.text)), 'Reboot/Power lesson must instruct holding for 3 seconds at the terminal');
+
+// Execute skip()
+tut3.skip();
+assert.strictEqual(tut3.isActive, false, 'Tutorial must be inactive after skip()');
+assert.strictEqual(tut3.isFrozen, false, 'Tutorial must be unfrozen after skip()');
+assert.strictEqual(skipTestGame.isTutorialMode, false, 'Game isTutorialMode must be false after skip()');
+assert.strictEqual(skipTestGame.credits, 100, 'Skipping tutorial must restore starting credits (100)');
+assert.strictEqual(skipTestGame.cannonCharges, 1, 'Skipping tutorial must restore starting cannon charge (1)');
+assert.strictEqual(cableFaultTriggered, true, 'Skipping tutorial must trigger initial cable fault');
+assert.strictEqual(authFaultTriggered, true, 'Skipping tutorial must trigger initial auth fault');
+console.log('✓ Test 12 Passed: Skip Tutorial button and updated terminal lesson texts verified.\n');
+
 console.log('====================================================');
-console.log('🎉 ALL INTERACTIVE TUTORIAL TESTS PASSED! (11/11)');
+console.log('🎉 ALL INTERACTIVE TUTORIAL TESTS PASSED! (12/12)');
 console.log('====================================================');

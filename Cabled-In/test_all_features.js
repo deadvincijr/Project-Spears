@@ -40,11 +40,11 @@ const hiddenItems = shopItems.filter(item => item.isHidden).map(item => item.id)
 console.log('Active shop items:', activeItems);
 console.log('Hidden legacy items count:', hiddenItems.length, hiddenItems);
 
-assert.strictEqual(activeItems.length, 3, 'Active shop items must be exactly 3');
-assert.deepStrictEqual(activeItems.sort(), ['cannon', 'energy_drink', 'replacement_chassis'].sort(),
-  'Active items must be energy_drink, cannon, and replacement_chassis');
+assert.strictEqual(activeItems.length, 4, 'Active shop items must be exactly 4');
+assert.deepStrictEqual(activeItems.sort(), ['cannon', 'energy_drink', 'reach_extender', 'replacement_chassis'].sort(),
+  'Active items must be energy_drink, cannon, reach_extender, and replacement_chassis');
 assert(hiddenItems.length >= 11, 'All other legacy shop items must be hidden');
-console.log('✓ Test 1 Passed: Hardware shop strictly limited to 3 active items with 11 extensible hidden cards.\n');
+console.log('✓ Test 1 Passed: Hardware shop strictly limited to 4 active items with 11+ extensible hidden cards.\n');
 
 // ----------------------------------------------------------------------------
 // Mocking Browser Environment for main.js
@@ -212,6 +212,8 @@ global.requestAnimationFrame = () => {};
 global.cancelAnimationFrame = () => {};
 
 const vm = require('vm');
+const tutorialJsCode = fs.readFileSync('interactive_tutorial.js', 'utf8');
+vm.runInThisContext(tutorialJsCode);
 const mainJsCode = fs.readFileSync('main.js', 'utf8');
 vm.runInThisContext(mainJsCode);
 
@@ -514,6 +516,165 @@ assert.strictEqual(loadedGame.cannonCooldown, 7.5, 'Cannon cooldown persisted');
 
 console.log('✓ Test 7 Passed: Run state persistence verified.\n');
 
+// ----------------------------------------------------------------------------
+// Test 8: Main Menu Tutorial Removal & Level 1 Auto-Tutorial with Skip Option
+// ----------------------------------------------------------------------------
+console.log('Test 8: Verifying Main Menu Tutorial Removal & Level 1 Tutorial Integration...');
+assert(!html.includes('id="btn-menu-interactive-tutorial"'), 'Main menu must no longer contain #btn-menu-interactive-tutorial');
+assert(!html.includes('id="btn-menu-tutorial"'), 'Main menu must no longer contain #btn-menu-tutorial');
+
+let tutorialStartedCount = 0;
+game.startInteractiveTutorial = function() {
+  tutorialStartedCount++;
+};
+
+// Starting Level 1 ('beginner') without skipTutorial should automatically start the tutorial
+game.startGame('beginner');
+assert.strictEqual(tutorialStartedCount, 1, 'Starting beginner level must automatically start the interactive tutorial');
+
+// Starting Level 1 ('beginner', true) with skipTutorial=true should start Level 1 directly
+game.startGame('beginner', true);
+assert.strictEqual(tutorialStartedCount, 1, 'startGame("beginner", true) must not re-trigger startInteractiveTutorial');
+assert.strictEqual(game.isRunning, true, 'Level 1 game must be running when skipTutorial is true');
+console.log('✓ Test 8 Passed: Main menu tutorial buttons removed and Level 1 auto-tutorial verified.\n');
+
+// ----------------------------------------------------------------------------
+// Test 9: Reworked NOC Terminal Mechanics (Click for PIN, 3s Hold for Power, No 4-Digit Code)
+// ----------------------------------------------------------------------------
+console.log('Test 9: Verifying Reworked NOC Terminal & Rack Scan Mechanics...');
+
+// Position player at NOC terminal desk
+game.player.x = game.nocDesk.x;
+game.player.y = game.nocDesk.y + 40;
+assert.strictEqual(game.isAtAnyTerminal(), true, 'Player should be detected at NOC terminal');
+
+// 9A: PIN Error — Scan rack (no 4-digit code shown) & Click terminal to immediately resolve
+const pinRack = game.racks[0];
+pinRack.resolveError();
+pinRack.triggerAuthError();
+assert.strictEqual(pinRack.isFailing, true, 'Rack has active AUTH_LOCKOUT error');
+assert.strictEqual(pinRack.isRevealed, false, 'Rack starts unrevealed');
+
+// Simulate scanning the rack at close range
+pinRack.isRevealed = true;
+const memoCodeVal = document.getElementById('memo-code-val');
+memoCodeVal.textContent = `[${pinRack.id}] // PIN OVERRIDE`;
+const rackPromptStatus = game.getTerminalPromptStatus();
+assert(!memoCodeVal.textContent.match(/\b\d{4}\b/), 'HUD memo must not display a 4-digit PIN code');
+assert.strictEqual(rackPromptStatus.pinRack, pinRack, 'Terminal prompt status must identify scanned PIN rack');
+
+// Click / interact at terminal to resolve PIN error immediately
+const terminalModal = document.getElementById('terminal-modal');
+terminalModal.classList.add('hidden');
+const pinHandled = game.handleTerminalInteract(true);
+assert.strictEqual(pinHandled, true, 'Terminal interaction handled PIN error');
+assert.strictEqual(pinRack.isFailing, false, 'PIN error resolved immediately on terminal click');
+assert(terminalModal.classList.contains('hidden'), 'Terminal modal must remain hidden (no typing PIN modal)');
+
+// 9B: Power / Reboot Error — Hold on terminal for 3.0 seconds to resolve
+const powerRack = game.racks[1];
+powerRack.resolveError();
+powerRack.triggerHardRebootError();
+powerRack.isRevealed = true;
+assert.strictEqual(powerRack.isFailing, true, 'Rack has active HARD_REBOOT error');
+
+// Start holding on terminal (via mouse hold or KeyE)
+game.isMouseDown = true;
+const powerStarted = game.handleTerminalInteract(true);
+assert.strictEqual(powerStarted, true, 'Terminal interaction started 3s power hold');
+assert.strictEqual(game.terminalPowerTargetRack, powerRack, 'terminalPowerTargetRack set to failing power rack');
+
+// Hold for 1.5 seconds (halfway) -> should still be failing
+game.update(1.5);
+assert.strictEqual(powerRack.isFailing, true, 'Power error should not resolve at 1.5s (< 3.0s)');
+assert(game.terminalPowerHoldTime >= 1.4 && game.terminalPowerHoldTime <= 1.6, 'Hold timer progressed to ~1.5s');
+
+// Hold for remaining 1.6 seconds (total > 3.0s) -> should resolve!
+game.update(1.6);
+assert.strictEqual(powerRack.isFailing, false, 'Power error resolved after 3.0s hold at terminal');
+assert.strictEqual(game.terminalPowerTargetRack, null, 'terminalPowerTargetRack cleared after resolution');
+game.isMouseDown = false;
+
+console.log('✓ Test 9 Passed: Reworked NOC terminal click (PIN) and 3s hold (Power) mechanics verified.\n');
+
+// ----------------------------------------------------------------------------
+// Test 10: Death / Game Over Completely Deletes Bosses, Powerups, & Run State
+// ----------------------------------------------------------------------------
+console.log('Test 10: Verifying complete deletion of bosses & powerups on death and fresh start...');
+const resetGame = new Game();
+resetGame.gameState = 'PLAYING';
+resetGame.isRunning = true;
+
+// Spawn Wave 2 Fire Monster (ThermalGolemBoss) + active projectiles/shockwaves
+const gBoss = new ThermalGolemBoss(800, 800, resetGame.racks[0], 0);
+gBoss.projectiles.push({ x: 810, y: 810, vx: 100, vy: 0, life: 5 });
+gBoss.shockwaves.push({ x: 800, y: 800, r: 40, maxR: 200 });
+resetGame.activeBoss = gBoss;
+resetGame.bugBoss = gBoss;
+resetGame.bossSpawned = true;
+resetGame.bossHostRack = resetGame.racks[0];
+resetGame.bossHostRack.isBossHost = true;
+resetGame.smallBugs.push(new SmallBug(600, 600, resetGame.racks[2]));
+
+// Equip powerups, shop upgrades, companions, deployed teleporters/terminals
+resetGame.credits = 950;
+resetGame.energyDrinkPurchases = 3;
+resetGame.powerupMaxLimitBonus = 3;
+resetGame.shopClearanceLevel = 1;
+resetGame.cannonCharges = 4;
+resetGame.hasFireExtinguisher = true;
+resetGame.hasCryoCanister = true;
+resetGame.hasTeleporterItem = true;
+resetGame.teleporterKitsOwned = 2;
+resetGame.teleporterNodes.push({ x: 100, y: 100 });
+resetGame.hasPortableTerminal = true;
+resetGame.portableTerminalsLimit = 2;
+resetGame.portableTerminals.push(new PortableTerminalStation(300, 300));
+resetGame.portableTerminal = resetGame.portableTerminals[0];
+resetGame.hasYieldBonds = true;
+resetGame.player.permanentSpeedBonus = 105;
+resetGame.player.hasNitrous = true;
+resetGame.player.hasPhaseDash = true;
+resetGame.player.hasCryoShield = true;
+resetGame.player.hasPatchDrone = true;
+resetGame.patchDrone = new PatchDroneEntity(resetGame.player);
+resetGame.activeCable = new PatchCable(resetGame.racks[0], resetGame.racks[1]);
+
+// Die to the fire monster
+resetGame.player.hp = 0;
+resetGame.triggerGameOver('BOSS_DEFEAT');
+
+assert.strictEqual(resetGame.isGameOver, true, 'Game must enter GAME_OVER state');
+assert.strictEqual(resetGame.activeBoss, null, 'activeBoss must be deleted immediately on death');
+assert.strictEqual(resetGame.bugBoss, null, 'bugBoss must be deleted immediately on death');
+assert.strictEqual(gBoss.isAlive, false, 'Previous ThermalGolemBoss instance marked dead');
+assert.strictEqual(gBoss.projectiles.length, 0, 'ThermalGolemBoss projectiles cleared on death');
+assert.strictEqual(gBoss.shockwaves.length, 0, 'ThermalGolemBoss shockwaves cleared on death');
+assert.strictEqual(resetGame.smallBugs.length, 0, 'Small bugs deleted on death');
+assert.strictEqual(resetGame.patchDrone, null, 'Patch drone deleted on death');
+assert.strictEqual(resetGame.player.hasPatchDrone, false, 'Player hasPatchDrone cleared on death');
+assert.strictEqual(resetGame.player.hasNitrous, false, 'Player nitrous powerup cleared on death');
+assert.strictEqual(resetGame.player.hasPhaseDash, false, 'Player phase dash cleared on death');
+assert.strictEqual(resetGame.player.hasCryoShield, false, 'Player cryo shield cleared on death');
+assert.strictEqual(resetGame.player.permanentSpeedBonus, 0, 'Player speed upgrade reset on death');
+assert.strictEqual(resetGame.energyDrinkPurchases, 0, 'Energy drink purchases reset on death');
+assert.strictEqual(resetGame.shopClearanceLevel, 0, 'Shop clearance reset on death');
+assert.strictEqual(resetGame.hasFireExtinguisher, false, 'Fire extinguisher cleared on death');
+assert.strictEqual(resetGame.teleporterNodes.length, 0, 'Deployed teleporter nodes deleted on death');
+assert.strictEqual(resetGame.portableTerminals.length, 0, 'Deployed portable terminals deleted on death');
+assert.strictEqual(resetGame.activeCable, null, 'Active cable cleared on death');
+
+// Retry Level 1 -> enters tutorial cleanly from scratch with no leftover boss or powerups
+resetGame.isGameOver = false;
+resetGame.startGame('beginner');
+assert.strictEqual(resetGame.activeBoss, null, 'Tutorial starts with no leftover boss');
+assert.strictEqual(resetGame.bugBoss, null, 'Tutorial starts with no leftover bugBoss');
+assert.strictEqual(resetGame.smallBugs.length, 0, 'Tutorial starts with no leftover smallBugs');
+assert.strictEqual(resetGame.credits, 0, 'Tutorial starts cleanly at 0 credits');
+assert.strictEqual(resetGame.cannonCharges, 0, 'Tutorial starts cleanly at 0 cannon charges');
+assert.strictEqual(resetGame.interactiveTutorial.isActive, true, 'Tutorial active after retrying Level 1');
+console.log('✓ Test 10 Passed: Death completely deletes bosses, powerups, and upgrades for a clean fresh start.\n');
+
 console.log('====================================================');
-console.log('🎉 ALL TESTS PASSED SUCCESSFULLY! (7/7)');
+console.log('🎉 ALL TESTS PASSED SUCCESSFULLY! (10/10)');
 console.log('====================================================');

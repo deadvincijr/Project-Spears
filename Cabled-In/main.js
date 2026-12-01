@@ -1085,6 +1085,93 @@ class SoundFX {
     } catch (e) { }
   }
 
+  playFirewallDeploy() {
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(420, now + 0.14);
+      osc.frequency.exponentialRampToValueAtTime(75, now + 0.45);
+      gain.gain.setValueAtTime(0.24, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.5);
+    } catch (e) { }
+  }
+
+  playFirewallBlock() {
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(52, now + 0.42);
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.46);
+
+      const chime = this.ctx.createOscillator();
+      const cGain = this.ctx.createGain();
+      chime.type = 'triangle';
+      chime.frequency.setValueAtTime(520, now);
+      chime.frequency.exponentialRampToValueAtTime(1040, now + 0.25);
+      cGain.gain.setValueAtTime(0.18, now);
+      cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      chime.connect(cGain);
+      cGain.connect(this.ctx.destination);
+      chime.start(now);
+      chime.stop(now + 0.3);
+    } catch (e) { }
+  }
+
+  playTrojanCharge() {
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(560, now + 0.22);
+      osc.frequency.exponentialRampToValueAtTime(160, now + 0.42);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.46);
+    } catch (e) { }
+  }
+
+  playMedkitHeal() {
+    if (!this.ctx) return;
+    try {
+      const now = this.ctx.currentTime;
+      [440, 554.37, 659.25, 880].forEach((freq, idx) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+        gain.gain.setValueAtTime(0.18, now + idx * 0.065);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.28);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now + idx * 0.065);
+        osc.stop(now + idx * 0.065 + 0.3);
+      });
+    } catch (e) { }
+  }
+
 }
 
 // ============================================================================
@@ -1114,6 +1201,17 @@ const CONFIG = {
     EMERGENCY_COOLDOWN: 30.0,  // Cooldown in seconds before supplies closet can dispense another emergency charge
   },
 
+  // Facility Supplies Closet, Firewall & Heavy Carry Config
+  SUPPLIES: {
+    MEDKIT_COST: 300,              // Credits to buy Emergency Medkit (full heal)
+    FIREWALL_COOLDOWN: 8.0,        // Cooldown between Firewall charge refills at Supplies Closet
+    FIREWALL_DURATION: 5.0,        // How long a placed Firewall burns on the floor
+    FIREWALL_WIDTH: 190,           // Length of deployed wall of fire (px)
+    FIREWALL_THICKNESS: 24,        // Collision thickness of wall of fire (px)
+    FIREWALL_MAX_RANGE: 340,       // Max placement distance from player in bullet-time freeze
+    HEAVY_CARRY_SPEED_MULT: 0.70,  // 30% speed penalty while carrying Heavy Rope or Fire Extinguisher
+  },
+
   // Unique Quantum Teleporter Pair (Boss Defeat Reward)
   TELEPORTER: {
     NODE_RADIUS: 28,           // Visual & physical pad radius
@@ -1128,12 +1226,17 @@ const CONFIG = {
     HEIGHT: 3200,
     TILE_SIZE: 64,
   },
+  CLOSET_GEAR_SLOW_MULTIPLIER: 0.70, // -30% movement speed & acceleration while carrying heavy Supplies Closet gear (Fire Extinguisher / Heavy Rope)
   RACKS: {
     WIDTH: 58,
     HEIGHT: 92,
     ROW_SPACING_X: 300,      // Horizontal distance between aisle columns (~242px wide lanes)
     RACK_SPACING_Y: 155,     // Vertical step (~63px gap between racks for chaotic slalom slides)
     AISLE_BREAK_EVERY: 5,    // Every 5th vertical slot is left open as a cross-aisle corridor
+    UPGRADE_HOLD_TIME: 15.0, // Continuous 15-second hold without stopping to upgrade a healthy server rack
+    UPGRADE_COST: 50,        // Credit cost (⚡) to upgrade a server rack
+    UPGRADE_EXTRA_TIME: 5.0, // +5 seconds extra before an upgraded server explodes during any error
+    UPGRADE_ERROR_WEIGHT: 0.6, // Upgraded servers have a 40% lower relative chance of being selected for errors
   },
   CAMERA: {
     LERP_SPEED: 0.08,        // Camera follow dampening factor
@@ -1172,26 +1275,29 @@ const CONFIG = {
     CHAIN_WIRES: 'CHAIN_WIRES',
     MULTI_CABLE_CHAIN: 'CHAIN_WIRES', // Backward compatibility alias
 
-    // 3 Boss-Related Error Types
+    // 4 Boss-Related Error Types
     SERVER_BUG: 'SERVER_BUG',
     BUG_INFESTATION: 'SERVER_BUG', // Backward compatibility alias
     SERVER_OVERHEAT: 'SERVER_OVERHEAT',
     COOLANT_LEAK: 'SERVER_OVERHEAT', // Backward compatibility alias
     SERVER_SMALL_VIRUS: 'SERVER_SMALL_VIRUS',
     NETWORK_WORM: 'SERVER_SMALL_VIRUS', // Backward compatibility alias
+    SERVER_CORRUPTED_FILE: 'SERVER_CORRUPTED_FILE',
 
     // Timers & Values
-    REBOOT_HOLD_TIME: 5.0,       // Seconds player must hold [E] within range to restart
+    REBOOT_HOLD_TIME: 3.0,       // Seconds player must hold on terminal to fix power
+    TERMINAL_POWER_HOLD_TIME: 3.0, // 3-second hold on NOC terminal to fix power error
     MIN_LINK_DISTANCE: 450,      // Min distance to target rack for patch cable
     MAX_LINK_DISTANCE: 1800,     // Max distance to target rack
     CRITICAL_FAIL_TIME: 45.0,    // 45 seconds before critical explosion
     CHAIN_WIRES_TIME: 90.0,      // 1 minute 30 seconds (90s) for multi-rack chain wires
     BUG_RACK_EXPLODE_TIME: 30.0, // 30 seconds before bug destroys rack & moves
     SMALL_VIRUS_TIME: 60.0,      // 60 seconds before small virus erupts into major virus
+    CORRUPTED_FILE_TIME: 60.0,   // 60 seconds before corrupted file server detonates
     REPLACEMENT_COST: 1000,      // Cost in credits (⚡) to replace an exploded server
     SMALL_BUG_SPEED: 180,        // Speed of scuttling rogue bugs across warehouse
   },
-  // Modular Boss Catalog (3 Core Bosses with cycling variants, every 3 minutes)
+  // Modular Boss Catalog (5 Core Bosses with cycling variants, every 3 minutes)
   BOSS_CATALOG: [
     {
       id: 'BUG_BOSS',
@@ -1234,6 +1340,34 @@ const CONFIG = {
       rewardItem: 'Antivirus Purge Field',
       unlockedError: 'SERVER_BUG',
       color: '#00f3ff',
+    },
+    {
+      id: 'CORRUPTED_FILE',
+      name: 'CORRUPTED FILE',
+      baseTitle: 'DEFCON 1 EXECUTION // CORRUPT_SYS.EXE',
+      icon: '🙂',
+      restraintName: 'HEAVY ROPE',
+      triggerTime: 720, // 12 minutes (Wave 4)
+      minWraps: 3,
+      maxWraps: 3,
+      rewardCredits: 1250,
+      rewardItem: 'Admin Execution Kernel',
+      unlockedError: 'SERVER_CORRUPTED_FILE',
+      color: '#22c55e',
+    },
+    {
+      id: 'TROJAN_HORSE',
+      name: 'HACKED TROJAN HORSE',
+      baseTitle: 'DEFCON 1 INTRUSION // TROJAN_HORSE.BIN',
+      icon: '🐴',
+      restraintName: 'FIREWALL',
+      triggerTime: 900, // 15 minutes (Wave 5)
+      minWraps: 3,
+      maxWraps: 3,
+      rewardCredits: 1500,
+      rewardItem: 'Firewall Matrix',
+      unlockedError: 'SERVER_OVERHEAT',
+      color: '#ef4444',
     },
   ],
   getBossForWave(waveNumber) {
@@ -1792,8 +1926,9 @@ class ContainmentWire {
     }
 
     // Wrapping Physics Tracking (Supports Clockwise and Counter-Clockwise with Reversal/Unwinding)
+    const canWrapNow = typeof boss.canAcceptRopeWrap === 'function' ? boss.canAcceptRopeWrap() : true;
     const maxWrapDist = 440; // Proximity to accumulate wraps
-    if (pDist < maxWrapDist) {
+    if (canWrapNow && pDist < maxWrapDist) {
       if (boss.lastPlayerAngle !== null) {
         let diff = curAngle - boss.lastPlayerAngle;
         while (diff > Math.PI) diff -= Math.PI * 2;
@@ -2366,6 +2501,234 @@ class RestraintRope extends ContainmentWire {
 }
 
 // ============================================================================
+// Rack Heavy Restraint Rope (Wraps 360° around a Corrupted File Server Rack)
+// ============================================================================
+class RackRestraintRope extends RestraintRope {
+  constructor(sourceStation, targetRack = null) {
+    // Pass a lightweight proxy target for ContainmentWire base properties
+    const proxyBoss = {
+      isAlive: true,
+      x: targetRack ? targetRack.x + targetRack.width / 2 : sourceStation.x,
+      y: targetRack ? targetRack.y + targetRack.height / 2 : sourceStation.y,
+      facingAngle: 0,
+      completedWraps: 0,
+      maxWraps: 1,
+      currentWrapAngle: 0,
+      wrapDirection: 0,
+      lastPlayerAngle: null,
+      restraintName: 'HEAVY ROPE',
+      cableColor: '#22c55e',
+    };
+    super(sourceStation, proxyBoss);
+    this.isRackRope = true;
+    this.rackTarget = targetRack;
+  }
+
+  update(player, dt, game) {
+    // Dynamically pick or retain an active SERVER_CORRUPTED_FILE rack
+    if (game) {
+      if (!this.rackTarget || this.rackTarget.isDestroyed || !this.rackTarget.isFailing || this.rackTarget.error?.type !== CONFIG.ERRORS.SERVER_CORRUPTED_FILE) {
+        const corruptedRacks = game.racks.filter(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE);
+        if (corruptedRacks.length === 0) {
+          this.rackTarget = null;
+          this.boss.completedWraps = 0;
+          this.boss.currentWrapAngle = 0;
+          this.boss.wrapDirection = 0;
+          this.boss.lastPlayerAngle = null;
+        } else {
+          corruptedRacks.sort((a, b) => {
+            const da = Math.hypot(player.x - (a.x + a.width / 2), player.y - (a.y + a.height / 2));
+            const db = Math.hypot(player.x - (b.x + b.width / 2), player.y - (b.y + b.height / 2));
+            return da - db;
+          });
+          this.rackTarget = corruptedRacks[0];
+          this.boss.completedWraps = 0;
+          this.boss.currentWrapAngle = 0;
+          this.boss.wrapDirection = 0;
+          this.boss.lastPlayerAngle = null;
+        }
+      } else if (this.boss.completedWraps === 0 && (this.boss.currentWrapAngle || 0) < 0.15) {
+        // Before wrapping starts, switch target if player moved closer to a different corrupted rack
+        const corruptedRacks = game.racks.filter(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE);
+        if (corruptedRacks.length > 1) {
+          corruptedRacks.sort((a, b) => {
+            const da = Math.hypot(player.x - (a.x + a.width / 2), player.y - (a.y + a.height / 2));
+            const db = Math.hypot(player.x - (b.x + b.width / 2), player.y - (b.y + b.height / 2));
+            return da - db;
+          });
+          if (corruptedRacks[0] !== this.rackTarget) {
+            this.rackTarget = corruptedRacks[0];
+            this.boss.lastPlayerAngle = null;
+          }
+        }
+      }
+    }
+
+    const rack = this.rackTarget;
+    if (!rack) {
+      // Just trail rope from supplies closet to player
+      const trailCount = this.trailingNodes.length;
+      this.trailingNodes[0].x = this.sourcePoint.x;
+      this.trailingNodes[0].y = this.sourcePoint.y;
+      this.trailingNodes[trailCount - 1].x = player.x;
+      this.trailingNodes[trailCount - 1].y = player.y;
+      for (let i = 1; i < trailCount - 1; i++) {
+        const f = i / (trailCount - 1);
+        const tx = this.sourcePoint.x + (player.x - this.sourcePoint.x) * f;
+        const ty = this.sourcePoint.y + (player.y - this.sourcePoint.y) * f;
+        this.trailingNodes[i].x += (tx - this.trailingNodes[i].x) * (0.35 * 60 * dt);
+        this.trailingNodes[i].y += (ty - this.trailingNodes[i].y) * (0.35 * 60 * dt);
+      }
+      return;
+    }
+
+    const rx = rack.x + rack.width / 2;
+    const ry = rack.y + rack.height / 2;
+    this.boss.x = rx;
+    this.boss.y = ry;
+    this.targetRack = rack;
+
+    const pDist = Math.hypot(player.x - rx, player.y - ry);
+    const curAngle = Math.atan2(player.y - ry, player.x - rx);
+    const srcAngle = Math.atan2(this.sourcePoint.y - ry, this.sourcePoint.x - rx);
+    const coilRadius = 56;
+    const entryX = rx + Math.cos(srcAngle) * coilRadius;
+    const entryY = ry + Math.sin(srcAngle) * coilRadius;
+
+    // Update lead-in nodes
+    const leadCount = this.leadInNodes.length;
+    this.leadInNodes[0].x = this.sourcePoint.x;
+    this.leadInNodes[0].y = this.sourcePoint.y;
+    this.leadInNodes[leadCount - 1].x = entryX;
+    this.leadInNodes[leadCount - 1].y = entryY;
+    for (let i = 1; i < leadCount - 1; i++) {
+      const f = i / (leadCount - 1);
+      const tx = this.sourcePoint.x + (entryX - this.sourcePoint.x) * f;
+      const ty = this.sourcePoint.y + (entryY - this.sourcePoint.y) * f;
+      this.leadInNodes[i].x += (tx - this.leadInNodes[i].x) * (0.32 * 60 * dt);
+      this.leadInNodes[i].y += (ty - this.leadInNodes[i].y) * (0.32 * 60 * dt);
+    }
+
+    // Track 360-degree wrap around the corrupted server rack
+    if (pDist < 260) {
+      if (this.boss.lastPlayerAngle !== null) {
+        let diff = curAngle - this.boss.lastPlayerAngle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+
+        if (Math.abs(diff) > 0.0001) {
+          if (!this.boss.wrapDirection || (this.boss.currentWrapAngle || 0) <= 0.0001) {
+            if (Math.abs(diff) > 0.005) {
+              this.boss.wrapDirection = Math.sign(diff);
+            }
+          }
+          const dir = this.boss.wrapDirection || 1;
+          let newAngle = (this.boss.currentWrapAngle || 0) + diff * dir;
+
+          if (newAngle < 0) {
+            this.boss.wrapDirection = -dir;
+            newAngle = -newAngle;
+          }
+
+          this.boss.currentWrapAngle = Math.max(0, newAngle);
+          if (rack.error) {
+            rack.error.wrapProgress = Math.min(1.0, this.boss.currentWrapAngle / (Math.PI * 2));
+          }
+
+          if (this.boss.currentWrapAngle >= Math.PI * 2 - 0.05) {
+            // 1 Full 360° wrap completed -> Execute & Purge Corrupted File Server!
+            if (game) {
+              game.camera.shake(18, 0.45);
+              game.particles.spawnSparks(rx, ry, 55, '#22c55e');
+              game.particles.spawnSparks(rx, ry, 30, '#f59e0b');
+              game.sound.playBossWrapCinch();
+              game.sound.playPlugSuccess();
+              rack.resolveError();
+              const bonus = (game.activeSynergies?.netops >= 1) ? 30 : 0;
+              game.addCredits(110 + bonus, `+${110 + bonus} ⚡ CORRUPTED FILE SERVER EXECUTED & PURGED (${rack.id})`);
+              game.showTemporaryToast(`🪢 ${rack.id} SURROUNDED & EXECUTED! CORRUPTED FILE PURGED!`, '🙂');
+              // Check if another corrupted server exists; if not, reel rope in cleanly
+              const remainingCorrupted = game.racks.filter(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE);
+              if (remainingCorrupted.length === 0) {
+                game.dropActiveCable(true);
+              } else {
+                this.rackTarget = remainingCorrupted[0];
+                this.boss.currentWrapAngle = 0;
+                this.boss.wrapDirection = 0;
+                this.boss.lastPlayerAngle = null;
+              }
+              game.updateObjectiveUI();
+            }
+            return;
+          }
+        }
+      }
+      this.boss.lastPlayerAngle = curAngle;
+    } else {
+      this.boss.lastPlayerAngle = curAngle;
+    }
+
+    // Determine exit point
+    let exitX = this.sourcePoint.x;
+    let exitY = this.sourcePoint.y;
+    if ((this.boss.currentWrapAngle || 0) >= 0.06) {
+      const dir = this.boss.wrapDirection || 1;
+      const curA = srcAngle + (this.boss.currentWrapAngle || 0) * dir;
+      exitX = rx + Math.cos(curA) * coilRadius;
+      exitY = ry + Math.sin(curA) * coilRadius;
+    }
+
+    const trailCount = this.trailingNodes.length;
+    this.trailingNodes[0].x = exitX;
+    this.trailingNodes[0].y = exitY;
+    this.trailingNodes[trailCount - 1].x = player.x;
+    this.trailingNodes[trailCount - 1].y = player.y;
+    for (let i = 1; i < trailCount - 1; i++) {
+      const f = i / (trailCount - 1);
+      const tx = exitX + (player.x - exitX) * f;
+      const ty = exitY + (player.y - exitY) * f;
+      this.trailingNodes[i].x += (tx - this.trailingNodes[i].x) * (0.35 * 60 * dt);
+      this.trailingNodes[i].y += (ty - this.trailingNodes[i].y) * (0.35 * 60 * dt);
+    }
+  }
+
+  render(ctx, cam) {
+    super.render(ctx, cam);
+    if (this.rackTarget && (this.boss.currentWrapAngle || 0) > 0.05) {
+      const rx = this.rackTarget.x + this.rackTarget.width / 2;
+      const ry = this.rackTarget.y + this.rackTarget.height / 2;
+      const srcAngle = Math.atan2(this.sourcePoint.y - ry, this.sourcePoint.x - rx);
+      const dir = this.boss.wrapDirection || 1;
+      const r = 56;
+      const totalArc = this.boss.currentWrapAngle;
+      const steps = Math.max(8, Math.floor((totalArc / (Math.PI * 2)) * 44));
+      const stepAngle = totalArc / steps;
+
+      ctx.save();
+      ctx.beginPath();
+      for (let s = 0; s <= steps; s++) {
+        const a = srcAngle + (s * stepAngle * dir);
+        const sp = cam.toScreen(rx + Math.cos(a) * r, ry + Math.sin(a) * r);
+        if (s === 0) ctx.moveTo(sp.x, sp.y);
+        else ctx.lineTo(sp.x, sp.y);
+      }
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+  }
+}
+
+// ============================================================================
 // Player Entity (Momentum Physics + Hitbox Collision Handling)
 // ============================================================================
 class Player {
@@ -2380,6 +2743,7 @@ class Player {
     this.trailMax = 12;
     this.permanentSpeedBonus = 0;
     this.permanentFrictionBonus = 0;
+    this.permanentReachBonus = 0;
 
     // Health & Combat System
     this.maxHp = 100;
@@ -2409,6 +2773,46 @@ class Player {
     this.hasSuperReel = false;
     this.hasHexDecoder = false;
     this.hasPatchDrone = false;
+    this.hasTriLink = false;
+    this.isCarryingClosetGear = false;
+    this.adrenalineTimer = 0;
+    this.lastWallBounceTime = 0;
+    this.lastWallBounceX = 0;
+    this.lastWallBounceY = 0;
+  }
+
+  reset(x = this.x, y = this.y) {
+    this.x = x;
+    this.y = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.angle = 0;
+    this.trail = [];
+    this.permanentSpeedBonus = 0;
+    this.permanentFrictionBonus = 0;
+    this.permanentReachBonus = 0;
+    this.maxHp = 100;
+    this.hp = 100;
+    this.invulnerableTimer = 0;
+    this.hasNitrous = false;
+    this.nitrousTimer = 0;
+    this.nitrousCooldown = 0;
+    this.hasPhaseDash = false;
+    this.dashCooldown = 0;
+    this.hasEmpShockwave = false;
+    this.empCooldown = 0;
+    this.hasSpikedBumper = false;
+    this.hasSlalomSprings = false;
+    this.hasTeflonSkids = false;
+    this.hasCryoShield = false;
+    this.cryoShieldCooldown = 0;
+    this.hasNanotechHub = false;
+    this.defibrillatorCharges = 0;
+    this.hasSuperReel = false;
+    this.hasHexDecoder = false;
+    this.hasPatchDrone = false;
+    this.hasTriLink = false;
+    this.isCarryingClosetGear = false;
     this.adrenalineTimer = 0;
     this.lastWallBounceTime = 0;
     this.lastWallBounceX = 0;
@@ -2436,7 +2840,7 @@ class Player {
     return true;
   }
 
-  update(keys, dt, buffs = {}, isCannonPuck = false, sound = null, particles = null) {
+  update(keys, dt, buffs = {}, isCannonPuck = false, sound = null, particles = null, carrySpeedMult = 1.0) {
     if (this.invulnerableTimer > 0) {
       this.invulnerableTimer = Math.max(0, this.invulnerableTimer - dt);
     }
@@ -2479,10 +2883,14 @@ class Player {
       this.angle = Math.atan2(moveY, moveX);
     }
 
-    // ACCELERATION: scales responsive push with permanent speed upgrades & nitrous
+    // ACCELERATION: scales responsive push with permanent speed upgrades & nitrous (reduced by -30% when carrying heavy gear)
+    const isClosetSlowed = Boolean(this.isCarryingClosetGear || buffs?.closetGearSlow);
+    const closetSlowMult = isClosetSlowed ? (CONFIG.CLOSET_GEAR_SLOW_MULTIPLIER ?? 0.70) : 1.0;
+    const effectiveCarryMult = isCannonPuck ? 1.0 : Math.min(carrySpeedMult, closetSlowMult);
     let accelBase = (CONFIG.ACCELERATION ?? 1150) + (this.permanentSpeedBonus * 1.2);
     if (this.nitrousTimer > 0) accelBase += 850;
     if (this.adrenalineTimer > 0) accelBase += 550;
+    accelBase *= effectiveCarryMult;
     this.vx += moveX * accelBase * dt;
     this.vy += moveY * accelBase * dt;
 
@@ -2505,10 +2913,10 @@ class Player {
     this.vx *= Math.pow(friction, dt * 60);
     this.vy *= Math.pow(friction, dt * 60);
 
-    // SPEED: Permanent energy drinks boost top speed; Nitrous gives +400 px/s burst; Puck state allows cannon velocity
+    // SPEED: Permanent energy drinks boost top speed; Nitrous gives +400 px/s burst; Heavy gear reduces top speed by 30%
     let maxSpeed = isCannonPuck
       ? (CONFIG.CANNON.LAUNCH_SPEED ?? 2150)
-      : ((CONFIG.SPEED ?? 650) + this.permanentSpeedBonus + (this.nitrousTimer > 0 ? 400 : 0) + (this.adrenalineTimer > 0 ? 40 : 0));
+      : (((CONFIG.SPEED ?? 650) + this.permanentSpeedBonus + (this.nitrousTimer > 0 ? 400 : 0) + (this.adrenalineTimer > 0 ? 40 : 0)) * effectiveCarryMult);
 
     const currentSpeed = Math.hypot(this.vx, this.vy);
     if (currentSpeed > maxSpeed) {
@@ -2693,6 +3101,8 @@ class ServerRack {
     this.uptime = 100;
     this.isFailing = false;
     this.isDestroyed = false; // Exploded rack state
+    this.isUpgraded = false;  // Upgraded server state (-40% error chance & +5s error buffer)
+    this.isRevealed = false;  // Scanned on-foot state for reworked terminal
     this.failDuration = 0;    // Time in failure (explodes if >= 30s)
     this.error = null;
     this.isTargetDestination = false;
@@ -2701,6 +3111,31 @@ class ServerRack {
     this.isShutdown = false;
     // Every server rack has its own persistent diagnostic PIN
     this.code = String(Math.floor(1000 + Math.random() * 9000));
+  }
+
+  getUpgradeBonusTime() {
+    return this.isUpgraded ? (CONFIG.RACKS?.UPGRADE_EXTRA_TIME ?? 5.0) : 0;
+  }
+
+  getMaxErrorTime(game = null) {
+    const isGoldNetOps = Boolean(game?.activeSynergies?.netops >= 3);
+    const upgradeBonus = this.getUpgradeBonusTime();
+    if (this.error?.type === CONFIG.ERRORS.CHAIN_WIRES) {
+      return (CONFIG.ERRORS.CHAIN_WIRES_TIME ?? 90.0) + (isGoldNetOps ? 15.0 : 0) + upgradeBonus;
+    }
+    if (this.error?.type === CONFIG.ERRORS.SERVER_BUG) {
+      return (CONFIG.ERRORS.BUG_RACK_EXPLODE_TIME ?? 30.0) + upgradeBonus;
+    }
+    if (this.error?.type === CONFIG.ERRORS.SERVER_SMALL_VIRUS) {
+      return (CONFIG.ERRORS.SMALL_VIRUS_TIME ?? 60.0) + upgradeBonus;
+    }
+    if (this.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT) {
+      return 30.0 + (isGoldNetOps ? 15.0 : 0) + upgradeBonus;
+    }
+    if (this.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE) {
+      return (CONFIG.ERRORS.CORRUPTED_FILE_TIME ?? 60.0) + (isGoldNetOps ? 15.0 : 0) + upgradeBonus;
+    }
+    return (CONFIG.ERRORS.CRITICAL_FAIL_TIME ?? 45.0) + (isGoldNetOps ? 15.0 : 0) + upgradeBonus;
   }
 
   triggerRunWireError(partnerRack) {
@@ -2731,12 +3166,12 @@ class ServerRack {
   triggerAccessDeniedError() {
     if (this.isDestroyed) return;
     this.isFailing = true;
+    this.isRevealed = false;
     this.failDuration = 0;
     this.error = {
       type: CONFIG.ERRORS.ACCESS_DENIED,
-      code: this.code,
       hasBeenInspected: false,
-      description: 'ACCESS DENIED ➔ RETRIEVE PIN AT RACK & ENTER AT NOC DESK',
+      description: 'ACCESS DENIED ➔ SCAN RACK & CLICK AT NOC TERMINAL',
     };
   }
 
@@ -2748,16 +3183,18 @@ class ServerRack {
   triggerRestartRequiredError() {
     if (this.isDestroyed) return;
     this.isFailing = true;
+    this.isRevealed = false;
     this.failDuration = 0;
     this.isShutdown = false;
     this.rebootAllowed = false;
     this.pinVerified = false;
     this.error = {
       type: CONFIG.ERRORS.RESTART_REQUIRED,
+      hasBeenInspected: false,
       isShutdown: false,
       rebootAllowed: false,
       rebootProgress: 0,
-      description: 'RESTART REQUIRED ➔ TYPE PIN & FLIP SWITCH AT TERMINAL, THEN TURN ON',
+      description: 'RESTART REQUIRED ➔ SCAN RACK, THEN HOLD 3s AT NOC TERMINAL TO FIX POWER',
     };
   }
 
@@ -2787,13 +3224,15 @@ class ServerRack {
     if (this.isDestroyed) return;
     this.isFailing = true;
     this.failDuration = 0;
+    const bugMax = (CONFIG.ERRORS.BUG_RACK_EXPLODE_TIME ?? 30.0) + this.getUpgradeBonusTime();
     this.error = {
       type: CONFIG.ERRORS.SERVER_BUG,
+      hasBeenInspected: false,
       originRack: originRack,
       isShutdown: false,
-      bugTimer: CONFIG.ERRORS.BUG_RACK_EXPLODE_TIME ?? 30.0,
+      bugTimer: bugMax,
       shakeProgress: 0,
-      description: 'BUG INFESTED ➔ SHUT DOWN AT TERMINAL & EXTRACT BUG (30s)',
+      description: `BUG INFESTED ➔ SHUT DOWN AT TERMINAL & EXTRACT BUG (${bugMax}s)`,
     };
   }
 
@@ -2801,10 +3240,11 @@ class ServerRack {
     if (this.isDestroyed) return;
     this.isFailing = true;
     this.failDuration = 0;
+    const fireMax = 30 + this.getUpgradeBonusTime();
     this.error = {
       type: CONFIG.ERRORS.SERVER_OVERHEAT,
       isShutdown: false,
-      description: 'SERVER ON FIRE ➔ USE FIRE EXTINGUISHER TO PUT OUT FLAMES BEFORE 30s EXPLOSION',
+      description: `SERVER ON FIRE ➔ USE FIRE EXTINGUISHER TO PUT OUT FLAMES BEFORE ${fireMax}s EXPLOSION`,
     };
   }
 
@@ -2813,12 +3253,26 @@ class ServerRack {
     this.isFailing = true;
     this.failDuration = 0;
     this.isVirusInfected = true;
+    const virusMax = (CONFIG.ERRORS.SMALL_VIRUS_TIME ?? 60.0) + this.getUpgradeBonusTime();
     this.error = {
       type: CONFIG.ERRORS.SERVER_SMALL_VIRUS,
+      hasBeenInspected: false,
       isShutdown: false,
       disinfectProgress: 0,
-      virusTimer: CONFIG.ERRORS.SMALL_VIRUS_TIME ?? 60.0,
-      description: 'VIRUS SLIME ➔ SHUT DOWN AT TERMINAL & DISINFECT (60s)',
+      virusTimer: virusMax,
+      description: `VIRUS SLIME ➔ SHUT DOWN AT TERMINAL & DISINFECT (${virusMax}s)`,
+    };
+  }
+
+  triggerCorruptedFileError() {
+    if (this.isDestroyed) return;
+    this.isFailing = true;
+    this.failDuration = 0;
+    this.error = {
+      type: CONFIG.ERRORS.SERVER_CORRUPTED_FILE,
+      isShutdown: false,
+      wrapProgress: 0,
+      description: 'CORRUPTED FILE ➔ SURROUND SERVER WITH HEAVY ROPE TO EXECUTE (60s)',
     };
   }
 
@@ -2863,6 +3317,7 @@ class ServerRack {
   rebuild() {
     this.isDestroyed = false;
     this.isFailing = false;
+    this.isUpgraded = false;
     this.isShutdown = false;
     this.isVirusInfected = false;
     this.error = null;
@@ -2909,10 +3364,11 @@ class ServerRack {
       // Live countdown when NOT shutdown:
       this.failDuration += dt;
 
-      // Special timer for SERVER_BUG (30s before rack explodes and bug flees to find a new server)
+      // Special timer for SERVER_BUG (30s + upgrade bonus before rack explodes and bug flees to find a new server)
       if (this.error?.type === CONFIG.ERRORS.SERVER_BUG) {
+        const bugMaxTime = this.getMaxErrorTime(game);
         this.error.bugTimer -= dt;
-        this.uptime = Math.max(0, 100 * (this.error.bugTimer / (CONFIG.ERRORS.BUG_RACK_EXPLODE_TIME ?? 30.0)));
+        this.uptime = Math.max(0, 100 * (this.error.bugTimer / bugMaxTime));
         if (this.error.bugTimer <= 0) {
           const existingBug = this.error?.bugEntity;
           this.explode(game);
@@ -2941,10 +3397,11 @@ class ServerRack {
         return;
       }
 
-      // Special timer for SERVER_SMALL_VIRUS (60s before turning into Major Virus)
+      // Special timer for SERVER_SMALL_VIRUS (60s + upgrade bonus before turning into Major Virus)
       if (this.error?.type === CONFIG.ERRORS.SERVER_SMALL_VIRUS) {
+        const virusMaxTime = this.getMaxErrorTime(game);
         this.error.virusTimer -= dt;
-        this.uptime = Math.max(0, 100 * (this.error.virusTimer / 60.0));
+        this.uptime = Math.max(0, 100 * (this.error.virusTimer / virusMaxTime));
         if (game && Math.random() < 0.3) {
           game.particles.spawnSparks(this.x + Math.random() * this.width, this.y + this.height - 10, 2, '#10b981');
         }
@@ -2958,15 +3415,8 @@ class ServerRack {
         return;
       }
 
-      // Special timer for CHAIN_WIRES (90s) & SERVER_OVERHEAT (30s)
-      let maxTime = (CONFIG.ERRORS.CRITICAL_FAIL_TIME ?? 45.0);
-      if (this.error?.type === CONFIG.ERRORS.CHAIN_WIRES) {
-        maxTime = (CONFIG.ERRORS.CHAIN_WIRES_TIME ?? 90.0);
-      } else if (this.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT) {
-        maxTime = 30.0;
-      }
-      const isGoldNetOps = Boolean(game?.activeSynergies?.netops >= 3);
-      if (isGoldNetOps) maxTime += 15.0;
+      // Special timer for CHAIN_WIRES (90s), SERVER_OVERHEAT (30s), SERVER_CORRUPTED_FILE (60s), & standard (45s) + upgrade bonus (+5s)
+      const maxTime = this.getMaxErrorTime(game);
 
       this.uptime = Math.max(0, 100 * (1 - this.failDuration / maxTime));
 
@@ -2982,6 +3432,13 @@ class ServerRack {
         }
       }
 
+      // Corrupted File binary green sparks
+      if (this.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE && game) {
+        if (Math.random() < 0.32) {
+          game.particles.spawnSparks(this.x + Math.random() * this.width, this.y + Math.random() * this.height, 2, '#22c55e');
+        }
+      }
+
       // Explode if error is unresolved for > maxTime seconds!
       if (this.failDuration >= maxTime) {
         this.explode(game);
@@ -2994,6 +3451,7 @@ class ServerRack {
   explode(game) {
     this.isDestroyed = true;
     this.isFailing = false;
+    this.isUpgraded = false;
     this.uptime = 0;
     this.failDuration = 0;
     this.isVirusInfected = false;
@@ -3014,14 +3472,36 @@ class ServerRack {
           if (game.activeCable.hops.some(h => h.id === this.id)) {
             game.dropActiveCable();
           }
+        } else if (game.activeCable instanceof RackRestraintRope) {
+          if (game.activeCable.rackTarget?.id === this.id) {
+            game.activeCable.rackTarget = null;
+          }
         } else if (game.activeCable.sourceRack?.id === this.id || game.activeCable.targetRack?.id === this.id) {
           game.dropActiveCable();
         }
+      }
+      if (Array.isArray(game.extraCables) && game.extraCables.length > 0) {
+        game.extraCables = game.extraCables.filter(c => {
+          if (c instanceof MultiHopCable) return !c.hops.some(h => h.id === this.id);
+          return c.sourceRack?.id !== this.id && c.targetRack?.id !== this.id;
+        });
       }
 
       if (game.rebootingRack?.id === this.id) {
         game.rebootingRack = null;
         game.rebootHoldTime = 0;
+        game.sound.stopRebootCharge();
+      }
+
+      if (game.upgradingRack?.id === this.id) {
+        game.upgradingRack = null;
+        game.upgradeHoldTime = 0;
+        game.sound.stopRebootCharge();
+      }
+
+      if (game.terminalPowerTargetRack?.id === this.id) {
+        game.terminalPowerTargetRack = null;
+        game.terminalPowerHoldTime = 0;
         game.sound.stopRebootCharge();
       }
 
@@ -5304,7 +5784,894 @@ class GlitchedSpriteBoss {
 // Backward compatibility alias
 class MajorVirusBoss extends GlitchedSpriteBoss {}
 
-// Canonical 3 Boss Entities: BugBoss, ThermalGolemBoss (Overheat Daemon), GlitchedSpriteBoss
+// ============================================================================
+// Firewall Barrier Entity (Wall of Fire deployed in bullet-time vs Boss 5)
+// ============================================================================
+class FirewallBarrier {
+  constructor(x, y, angle, length = (CONFIG.SUPPLIES?.FIREWALL_WIDTH ?? 190), thickness = (CONFIG.SUPPLIES?.FIREWALL_THICKNESS ?? 24), duration = (CONFIG.SUPPLIES?.FIREWALL_DURATION ?? 5.0)) {
+    this.x = x;
+    this.y = y;
+    this.angle = angle;
+    this.length = length;
+    this.thickness = thickness;
+    this.life = duration;
+    this.maxLife = duration;
+    this.animTime = 0;
+    this.ignitedRackIds = new Set();
+    this.isActive = true;
+  }
+
+  getEndpoints() {
+    const half = this.length / 2;
+    const dx = Math.cos(this.angle) * half;
+    const dy = Math.sin(this.angle) * half;
+    return {
+      x1: this.x - dx,
+      y1: this.y - dy,
+      x2: this.x + dx,
+      y2: this.y + dy,
+    };
+  }
+
+  distanceToPoint(px, py) {
+    const { x1, y1, x2, y2 } = this.getEndpoints();
+    const vx = x2 - x1;
+    const vy = y2 - y1;
+    const lenSq = vx * vx + vy * vy || 1;
+    const t = Math.max(0, Math.min(1, ((px - x1) * vx + (py - y1) * vy) / lenSq));
+    const projX = x1 + t * vx;
+    const projY = y1 + t * vy;
+    return Math.hypot(px - projX, py - projY);
+  }
+
+  intersectsRect(rx, ry, rw, rh) {
+    const { x1, y1, x2, y2 } = this.getEndpoints();
+    const pad = this.thickness * 0.5;
+    const steps = Math.max(12, Math.ceil(this.length / 10));
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps;
+      const sx = x1 + (x2 - x1) * f;
+      const sy = y1 + (y2 - y1) * f;
+      if (sx >= rx - pad && sx <= rx + rw + pad && sy >= ry - pad && sy <= ry + rh + pad) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  igniteTouchingRacks(racks, game) {
+    let ignitedCount = 0;
+    for (const rack of racks) {
+      if (rack.isDestroyed || this.ignitedRackIds.has(rack.id)) continue;
+      if (this.intersectsRect(rack.x, rack.y, rack.width, rack.height)) {
+        this.ignitedRackIds.add(rack.id);
+        if (!rack.isFailing || rack.error?.type !== CONFIG.ERRORS.SERVER_OVERHEAT) {
+          rack.triggerServerOverheatError();
+          ignitedCount++;
+          if (game?.particles) {
+            game.particles.spawnSparks(rack.x + rack.width / 2, rack.y + rack.height / 2, 35, '#ff5500');
+            game.particles.spawnSparks(rack.x + rack.width / 2, rack.y + rack.height / 2, 20, '#fbbf24');
+          }
+        }
+      }
+    }
+    if (ignitedCount > 0 && game) {
+      game.showTemporaryToast(`🔥 FIREWALL IGNITED ${ignitedCount} SERVER${ignitedCount > 1 ? 'S' : ''}! USE FIRE EXTINGUISHER!`, '🔥');
+    }
+    return ignitedCount;
+  }
+
+  update(dt, game) {
+    if (!this.isActive) return;
+    this.animTime += dt;
+    this.life -= dt;
+
+    // Emit rising fire sparks along the wall
+    if (game?.particles && Math.random() < 0.75) {
+      const { x1, y1, x2, y2 } = this.getEndpoints();
+      const f = Math.random();
+      const fx = x1 + (x2 - x1) * f + (Math.random() - 0.5) * 12;
+      const fy = y1 + (y2 - y1) * f + (Math.random() - 0.5) * 12;
+      game.particles.particles.push({
+        x: fx,
+        y: fy,
+        vx: (Math.random() - 0.5) * 28,
+        vy: -30 - Math.random() * 55,
+        size: 2.5 + Math.random() * 3.5,
+        color: Math.random() < 0.45 ? '#ff5500' : (Math.random() < 0.65 ? '#fbbf24' : '#ffffff'),
+        life: 0.55,
+        decay: 1.5,
+      });
+    }
+
+    if (game?.racks) {
+      this.igniteTouchingRacks(game.racks, game);
+    }
+
+    if (this.life <= 0) {
+      this.isActive = false;
+    }
+  }
+
+  render(ctx, cam) {
+    if (!this.isActive) return;
+    const sp = cam.toScreen(this.x, this.y);
+    const ratio = Math.max(0, Math.min(1, this.life / this.maxLife));
+
+    ctx.save();
+    ctx.translate(sp.x, sp.y);
+    ctx.rotate(this.angle);
+
+    const half = this.length / 2;
+    const thick = this.thickness;
+
+    // Outer crimson-orange heat glow
+    ctx.shadowColor = '#ff5500';
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = `rgba(239, 68, 68, ${(0.45 + 0.2 * Math.sin(this.animTime * 16)) * Math.min(1, ratio * 2)})`;
+    ctx.beginPath();
+    ctx.roundRect(-half - 6, -thick * 0.72, this.length + 12, thick * 1.44, 12);
+    ctx.fill();
+
+    // Roaring flame tongues along the wall
+    const flameCount = 11;
+    for (let i = 0; i < flameCount; i++) {
+      const fx = -half + (i / (flameCount - 1)) * this.length;
+      const wobble = Math.sin(this.animTime * 22 + i * 1.3) * 8;
+      const flameH = 14 + Math.abs(Math.cos(this.animTime * 18 + i * 2.1)) * 14;
+      ctx.fillStyle = i % 2 === 0 ? '#ff5500' : '#f59e0b';
+      ctx.beginPath();
+      ctx.ellipse(fx, wobble * 0.25, 13, flameH * 0.55, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // White-hot blazing core bar
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.roundRect(-half + 4, -thick * 0.26, this.length - 8, thick * 0.52, 6);
+    ctx.fill();
+
+    // Metallic anchor emitters at both ends
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#ff5500';
+    ctx.lineWidth = 2;
+    for (const ex of [-half, half]) {
+      ctx.beginPath();
+      ctx.arc(ex, 0, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    // Duration bar & label above center
+    ctx.save();
+    ctx.fillStyle = 'rgba(8, 12, 22, 0.85)';
+    ctx.fillRect(sp.x - 38, sp.y - 34, 76, 5);
+    ctx.fillStyle = '#ff5500';
+    ctx.fillRect(sp.x - 38, sp.y - 34, 76 * ratio, 5);
+    ctx.font = 'bold 9px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#fbbf24';
+    ctx.textAlign = 'center';
+    ctx.fillText(`🔥 FIREWALL ${this.life.toFixed(1)}s`, sp.x, sp.y - 39);
+    ctx.restore();
+  }
+}
+
+// ============================================================================
+// Wave 4 Boss: Corrupted File Entity (Binary 0/1 Smiley Face)
+// 3-Phase Execution:
+//   1. Hold [E] at NOC Terminal / Portable Terminal for 10.0s (no modal)
+//   2. Scan 5 random server PINs for Administrator Permission
+//   3. Wrap Heavy Restraint Rope around Boss 3 times
+// ============================================================================
+class CorruptedFileBoss {
+  constructor(x, y, hostRack, variantLevel = 0) {
+    this.x = x;
+    this.y = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.radius = 52;
+    this.hostRack = hostRack;
+    this.isAlive = true;
+    this.variantLevel = variantLevel;
+    this.wave = 4 + variantLevel * 5;
+    this.name = variantLevel === 0 ? 'CORRUPTED FILE' : `CORRUPTED FILE [V${variantLevel + 1}]`;
+    this.title = 'DEFCON 1 EXECUTION // ' + (variantLevel === 0 ? 'CORRUPT_SYS.EXE' : `CORRUPT_SYS_V${variantLevel + 1}.EXE`);
+    this.icon = '🙂';
+    this.restraintName = 'HEAVY ROPE';
+    this.restraintColor = '#22c55e';
+    this.color = '#22c55e';
+    this.cableColor = '#f59e0b';
+    this.glowColor = 'rgba(34, 197, 94, 0.45)';
+    this.unlockedError = CONFIG.ERRORS.SERVER_CORRUPTED_FILE;
+
+    // 3-Phase Execution State
+    this.phase = 'TERMINAL_HOLD'; // 'TERMINAL_HOLD' | 'ADMIN_PIN_SCAN' | 'ROPE_WRAP'
+    this.terminalHoldRequired = 10.0;
+    this.terminalHoldProgress = 0.0;
+    this.adminPinsRequired = 5;
+    this.adminTargetRackIds = new Set();
+    this.scannedAdminRackIds = new Set();
+
+    // Phase 3 Heavy Rope Wrap State (compatible with ContainmentWire / RestraintRope)
+    this.completedWraps = 0;
+    this.maxWraps = 3 + variantLevel;
+    this.currentWrapAngle = 0;
+    this.wrapDirection = 0;
+    this.lastPlayerAngle = null;
+    this.facingAngle = 0;
+    this.flinchTimer = 0;
+
+    // AI & Attacks
+    this.speed = 152 + variantLevel * 20;
+    this.animTime = 0;
+    this.bitFlipTimer = 0;
+    this.attackCooldown = 2.6;
+    this.pulseCooldown = 5.0;
+    this.projectiles = [];
+    this.glitchPulses = [];
+
+    // 9x9 Binary Smiley Matrix Pattern (1 = face glyph, 0 = empty)
+    this.smileyMask = [
+      '001111100',
+      '010000010',
+      '101000101',
+      '101000101',
+      '100000001',
+      '101000101',
+      '100111001',
+      '010000010',
+      '001111100',
+    ];
+    this.smileyBits = this.generateSmileyBits();
+  }
+
+  generateSmileyBits() {
+    const bits = [];
+    for (let r = 0; r < this.smileyMask.length; r++) {
+      let row = '';
+      for (let c = 0; c < this.smileyMask[r].length; c++) {
+        row += Math.random() < 0.5 ? '0' : '1';
+      }
+      bits.push(row);
+    }
+    return bits;
+  }
+
+  canAcceptRopeWrap() {
+    return this.phase === 'ROPE_WRAP';
+  }
+
+  selectAdminPinTargets(game) {
+    this.adminTargetRackIds.clear();
+    this.scannedAdminRackIds.clear();
+    if (!game?.racks) return;
+    const candidates = game.racks.filter(r => !r.isDestroyed && r !== this.hostRack);
+    // Shuffle candidates
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+    const count = Math.min(this.adminPinsRequired, candidates.length);
+    for (let i = 0; i < count; i++) {
+      this.adminTargetRackIds.add(candidates[i].id);
+    }
+  }
+
+  completeTerminalHoldPhase(game) {
+    if (this.phase !== 'TERMINAL_HOLD') return;
+    this.terminalHoldProgress = this.terminalHoldRequired;
+    this.phase = 'ADMIN_PIN_SCAN';
+    this.selectAdminPinTargets(game);
+    if (game) {
+      game.camera.shake(20, 0.55);
+      game.sound.playLevelUp?.() || game.sound.playPowerup();
+      game.particles.spawnSparks(this.x, this.y, 50, '#22c55e');
+      game.showTemporaryToast(`✅ TERMINAL EXECUTION INITIALIZED! SCAN ${this.adminTargetRackIds.size} HIGHLIGHTED SERVER PINS FOR ADMIN PERMISSION!`, '🔑');
+      game.updateBossHUD();
+    }
+  }
+
+  registerAdminPinScan(rack, game) {
+    if (this.phase !== 'ADMIN_PIN_SCAN' || !rack) return false;
+    if (!this.adminTargetRackIds.has(rack.id) || this.scannedAdminRackIds.has(rack.id)) {
+      return false;
+    }
+    this.scannedAdminRackIds.add(rack.id);
+    const scanned = this.scannedAdminRackIds.size;
+    const total = this.adminTargetRackIds.size || this.adminPinsRequired;
+    if (game) {
+      game.sound.playTerminalSuccess();
+      game.particles.spawnSparks(rack.x + rack.width / 2, rack.y + rack.height / 2, 35, '#22c55e');
+      game.camera.shake(10, 0.25);
+      if (scanned >= total) {
+        this.phase = 'ROPE_WRAP';
+        game.sound.playPowerup();
+        game.particles.spawnSparks(this.x, this.y, 60, '#f59e0b');
+        game.showTemporaryToast(`🔓 ADMIN PERMISSION GRANTED (${scanned}/${total})! RETRIEVE HEAVY ROPE AT SUPPLIES CLOSET & WRAP BOSS ${this.maxWraps}x!`, '🪢');
+      } else {
+        game.showTemporaryToast(`🔑 ADMIN PIN SCANNED [${rack.id}] (${scanned}/${total}) — ${total - scanned} MORE NEEDED!`, '🔑');
+      }
+      game.updateBossHUD();
+    }
+    return true;
+  }
+
+  update(player, activeCable, dt, game) {
+    if (!this.isAlive) return;
+    this.animTime += dt;
+    this.bitFlipTimer += dt;
+    if (this.flinchTimer > 0) this.flinchTimer = Math.max(0, this.flinchTimer - dt);
+
+    if (this.bitFlipTimer >= 0.12) {
+      this.bitFlipTimer = 0;
+      this.smileyBits = this.generateSmileyBits();
+    }
+
+    // Stalk player across aisles (slows down slightly as ropes cinch in Phase 3)
+    const dx = player.x - this.x;
+    const dy = player.y - this.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    this.facingAngle = Math.atan2(dy, dx);
+
+    const wrapSlow = this.phase === 'ROPE_WRAP' ? Math.max(0.55, 1 - this.completedWraps * 0.14) : 1.0;
+    const phaseBoost = this.phase === 'ROPE_WRAP' ? 1.12 : (this.phase === 'ADMIN_PIN_SCAN' ? 1.06 : 0.92);
+    const moveSpeed = this.speed * wrapSlow * phaseBoost;
+
+    if (dist > 60) {
+      this.vx += ((dx / dist) * moveSpeed - this.vx) * Math.min(1, dt * 3.2);
+      this.vy += ((dy / dist) * moveSpeed - this.vy) * Math.min(1, dt * 3.2);
+    }
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.x = Math.max(100, Math.min(CONFIG.WORLD.WIDTH - 100, this.x));
+    this.y = Math.max(100, Math.min(CONFIG.WORLD.HEIGHT - 100, this.y));
+
+    // Binary Packet 3-way Burst Attack
+    this.attackCooldown -= dt;
+    if (this.attackCooldown <= 0 && dist < 820) {
+      this.attackCooldown = Math.max(1.8, 3.0 - this.variantLevel * 0.25);
+      const baseAngle = Math.atan2(dy, dx);
+      for (const spread of [-0.22, 0, 0.22]) {
+        const a = baseAngle + spread;
+        const pSpeed = 420 + this.variantLevel * 40;
+        this.projectiles.push({
+          x: this.x + Math.cos(a) * (this.radius + 8),
+          y: this.y + Math.sin(a) * (this.radius + 8),
+          vx: Math.cos(a) * pSpeed,
+          vy: Math.sin(a) * pSpeed,
+          glyph: Math.random() < 0.5 ? '0' : '1',
+          radius: 10,
+          life: 2.8,
+        });
+      }
+      if (game?.sound?.playGlitchStatic) game.sound.playGlitchStatic();
+    }
+
+    // Expanding Corrupted Data Pulse Ring
+    this.pulseCooldown -= dt;
+    if (this.pulseCooldown <= 0 && dist < 440) {
+      this.pulseCooldown = Math.max(3.6, 5.2 - this.variantLevel * 0.3);
+      this.glitchPulses.push({
+        x: this.x,
+        y: this.y,
+        r: this.radius,
+        maxR: 250,
+        speed: 240,
+        hasHitPlayer: false,
+      });
+      if (game?.camera) game.camera.shake(8, 0.25);
+    }
+
+    // Update Binary Projectiles (blocked by server racks)
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+
+      if (game?.racks) {
+        for (const rack of game.racks) {
+          if (!rack.isDestroyed && p.x >= rack.x && p.x <= rack.x + rack.width && p.y >= rack.y && p.y <= rack.y + rack.height) {
+            p.life = 0;
+            game.particles.spawnSparks(p.x, p.y, 6, '#22c55e');
+            break;
+          }
+        }
+      }
+
+      if (p.life > 0 && Math.hypot(player.x - p.x, player.y - p.y) < player.radius + p.radius) {
+        if (player.takeDamage(18, p.vx * 0.35, p.vy * 0.35, game?.sound, game?.particles)) {
+          game?.triggerDamageFlash?.();
+          game?.updatePlayerHealthUI?.();
+          game?.camera?.shake(10, 0.25);
+          game?.showTemporaryToast('🙂 HIT BY CORRUPTED BINARY PACKET! [-18 HP]', '⚠️');
+        }
+        p.life = 0;
+      }
+      if (p.life <= 0) this.projectiles.splice(i, 1);
+    }
+
+    // Update Corrupted Pulse Rings
+    for (let i = this.glitchPulses.length - 1; i >= 0; i--) {
+      const ring = this.glitchPulses[i];
+      ring.r += ring.speed * dt;
+      const pDist = Math.hypot(player.x - ring.x, player.y - ring.y);
+      if (!ring.hasHitPlayer && Math.abs(pDist - ring.r) < 18) {
+        ring.hasHitPlayer = true;
+        const ang = Math.atan2(player.y - ring.y, player.x - ring.x);
+        if (player.takeDamage(16, Math.cos(ang) * 320, Math.sin(ang) * 320, game?.sound, game?.particles)) {
+          game?.triggerDamageFlash?.();
+          game?.updatePlayerHealthUI?.();
+          game?.camera?.shake(12, 0.3);
+          game?.showTemporaryToast('🙂 HIT BY CORRUPT_SYS.EXE DATA PULSE! [-16 HP]', '⚠️');
+        }
+      }
+      if (ring.r >= ring.maxR) this.glitchPulses.splice(i, 1);
+    }
+
+    // Contact Damage with Player
+    const pDist = Math.hypot(player.x - this.x, player.y - this.y);
+    if (pDist < this.radius + player.radius) {
+      const pushAng = Math.atan2(player.y - this.y, player.x - this.x);
+      if (player.takeDamage(22, Math.cos(pushAng) * 440, Math.sin(pushAng) * 440, game?.sound, game?.particles)) {
+        game?.triggerDamageFlash?.();
+        game?.updatePlayerHealthUI?.();
+        game?.camera?.shake(15, 0.35);
+        game?.showTemporaryToast('🙂 CORRUPTED FILE CONTACT DAMAGE! [-22 HP]', '💥');
+      }
+    }
+  }
+
+  render(ctx, cam) {
+    if (!this.isAlive) return;
+
+    // Render Glitch Pulse Rings
+    for (const ring of this.glitchPulses) {
+      const rp = cam.toScreen(ring.x, ring.y);
+      const alpha = Math.max(0, 1 - ring.r / ring.maxR);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, ring.r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(34, 197, 94, ${alpha.toFixed(2)})`;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 6]);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Render Binary Packet Projectiles
+    ctx.save();
+    ctx.font = 'bold 14px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const p of this.projectiles) {
+      const pp = cam.toScreen(p.x, p.y);
+      ctx.fillStyle = 'rgba(6, 14, 10, 0.85)';
+      ctx.beginPath();
+      ctx.arc(pp.x, pp.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText(p.glyph, pp.x, pp.y + 1);
+    }
+    ctx.restore();
+
+    const sp = cam.toScreen(this.x, this.y);
+    const pulse = 1 + Math.sin(this.animTime * 6) * 0.04;
+    const auraColor = this.phase === 'TERMINAL_HOLD' ? '#ffb800' : (this.phase === 'ADMIN_PIN_SCAN' ? '#00f3ff' : '#22c55e');
+
+    ctx.save();
+    ctx.translate(sp.x, sp.y);
+    ctx.scale(pulse, pulse);
+
+    // Dark corrupted file terminal disk backdrop
+    ctx.shadowColor = this.flinchTimer > 0 ? '#ff2a55' : auraColor;
+    ctx.shadowBlur = 24;
+    ctx.fillStyle = 'rgba(5, 16, 10, 0.92)';
+    ctx.beginPath();
+    ctx.arc(0, 0, this.radius + 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Outer binary aura ring
+    ctx.strokeStyle = this.flinchTimer > 0 ? '#ff2a55' : auraColor;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 6]);
+    ctx.lineDashOffset = -this.animTime * 40;
+    ctx.beginPath();
+    ctx.arc(0, 0, this.radius + 6, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.shadowBlur = 0;
+
+    // 9x9 Smiley Face constructed purely of glowing 0s and 1s!
+    const cell = 10.5;
+    const offset = ((this.smileyMask.length - 1) * cell) / 2;
+    ctx.font = 'bold 11px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (let r = 0; r < this.smileyMask.length; r++) {
+      for (let c = 0; c < this.smileyMask[r].length; c++) {
+        const isGlyph = this.smileyMask[r][c] === '1';
+        const gx = c * cell - offset;
+        const gy = r * cell - offset;
+        const bit = this.smileyBits[r][c];
+        if (isGlyph) {
+          const isEyeOrMouth = r >= 2 && r <= 6 && c >= 2 && c <= 6;
+          ctx.fillStyle = this.flinchTimer > 0 ? '#ff2a55' : (isEyeOrMouth ? '#ffffff' : '#4ade80');
+          ctx.shadowColor = isEyeOrMouth ? '#4ade80' : '#22c55e';
+          ctx.shadowBlur = isEyeOrMouth ? 10 : 5;
+          ctx.fillText(bit, gx, gy);
+        } else {
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = 'rgba(34, 197, 94, 0.14)';
+          ctx.fillText(bit, gx, gy);
+        }
+      }
+    }
+    ctx.shadowBlur = 0;
+
+    // Phase progress readout beneath the boss
+    let phaseLabel = `PHASE 1: HOLD [E] AT TERMINAL (${this.terminalHoldProgress.toFixed(1)}s/10s)`;
+    if (this.phase === 'ADMIN_PIN_SCAN') {
+      phaseLabel = `PHASE 2: SCAN ADMIN PINS (${this.scannedAdminRackIds.size}/${this.adminTargetRackIds.size || 5})`;
+    } else if (this.phase === 'ROPE_WRAP') {
+      phaseLabel = `PHASE 3: WRAP HEAVY ROPE (${this.completedWraps}/${this.maxWraps})`;
+    }
+    ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
+    ctx.fillStyle = auraColor;
+    ctx.fillText(phaseLabel, 0, this.radius + 22);
+    ctx.restore();
+
+    // Render cinched Heavy Rope coils when in Phase 3
+    if (this.phase === 'ROPE_WRAP' && window.game?.activeCable instanceof RestraintRope && window.game.activeCable.boss === this) {
+      window.game.activeCable.renderCoilsOnBoss(ctx, cam);
+    }
+  }
+}
+
+// ============================================================================
+// Wave 5 Boss: Hacked Trojan Horse (Constant Kinetic-Speed Charges)
+// Defeated by deploying Firewalls ([R] bullet-time) right before 3 charges!
+// ============================================================================
+class TrojanHorseBoss {
+  constructor(x, y, hostRack, variantLevel = 0) {
+    this.x = x;
+    this.y = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.radius = 54;
+    this.hostRack = hostRack;
+    this.isAlive = true;
+    this.variantLevel = variantLevel;
+    this.wave = 5 + variantLevel * 5;
+    this.name = variantLevel === 0 ? 'HACKED TROJAN HORSE' : `HACKED TROJAN HORSE [V${variantLevel + 1}]`;
+    this.title = 'DEFCON 1 INTRUSION // ' + (variantLevel === 0 ? 'TROJAN_HORSE.BIN' : `TROJAN_HORSE_V${variantLevel + 1}.BIN`);
+    this.icon = '🐴';
+    this.restraintName = 'FIREWALL';
+    this.restraintColor = '#ef4444';
+    this.color = '#ef4444';
+    this.glowColor = 'rgba(239, 68, 68, 0.5)';
+    this.unlockedError = CONFIG.ERRORS.SERVER_OVERHEAT;
+
+    // 3 Firewall intercepts kill the boss
+    this.hitsRequired = 3 + variantLevel;
+    this.hitsTaken = 0;
+    this.hitInvuln = 0;
+
+    // Constant Charge State Machine
+    this.state = 'TRACKING'; // 'TRACKING' | 'TELEGRAPH' | 'CHARGING' | 'STUNNED' | 'RECOVER'
+    this.stateTimer = 1.6;
+    this.facingAngle = 0;
+    this.chargeAngle = 0;
+    this.chargeSpeed = 1750 + variantLevel * 120; // Comparable to Kinetic Cannon launch!
+    this.chargeDamage = 45; // Heavy damage if charge hits player!
+    this.contactDamage = 28;
+    this.animTime = 0;
+    this.flinchTimer = 0;
+    this.trail = [];
+  }
+
+  update(player, activeCable, dt, game) {
+    if (!this.isAlive) return;
+    this.animTime += dt;
+    if (this.hitInvuln > 0) this.hitInvuln = Math.max(0, this.hitInvuln - dt);
+    if (this.flinchTimer > 0) this.flinchTimer = Math.max(0, this.flinchTimer - dt);
+
+    const dx = player.x - this.x;
+    const dy = player.y - this.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const angleToPlayer = Math.atan2(dy, dx);
+
+    if (this.state === 'STUNNED') {
+      this.vx *= Math.pow(0.86, dt * 60);
+      this.vy *= Math.pow(0.86, dt * 60);
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.stateTimer -= dt;
+      if (game?.particles && Math.random() < 0.5) {
+        game.particles.spawnSparks(this.x + (Math.random() - 0.5) * 50, this.y + (Math.random() - 0.5) * 50, 2, '#ff5500');
+      }
+      if (this.stateTimer <= 0) {
+        this.state = 'TRACKING';
+        this.stateTimer = Math.max(1.1, 1.7 - this.variantLevel * 0.15);
+      }
+    } else if (this.state === 'TRACKING') {
+      // Circle/stalk rapidly while lining up the next charge
+      this.facingAngle = angleToPlayer;
+      const trackSpeed = 230 + this.variantLevel * 25;
+      this.vx += (Math.cos(angleToPlayer) * trackSpeed - this.vx) * Math.min(1, dt * 4.5);
+      this.vy += (Math.sin(angleToPlayer) * trackSpeed - this.vy) * Math.min(1, dt * 4.5);
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.stateTimer -= dt;
+      if (this.stateTimer <= 0) {
+        this.state = 'TELEGRAPH';
+        this.stateTimer = Math.max(0.75, 0.95 - this.variantLevel * 0.06);
+        this.chargeAngle = angleToPlayer;
+        this.facingAngle = angleToPlayer;
+        this.vx *= 0.2;
+        this.vy *= 0.2;
+        if (game?.sound?.playTrojanCharge) game.sound.playTrojanCharge();
+        if (game?.camera) game.camera.shake(8, 0.25);
+      }
+    } else if (this.state === 'TELEGRAPH') {
+      // Lock aim slightly during first half of telegraph, then commit so player can place Firewall cleanly!
+      if (this.stateTimer > 0.35) {
+        this.chargeAngle = angleToPlayer;
+        this.facingAngle = angleToPlayer;
+      }
+      this.vx *= Math.pow(0.82, dt * 60);
+      this.vy *= Math.pow(0.82, dt * 60);
+      this.stateTimer -= dt;
+      if (game?.particles && Math.random() < 0.65) {
+        game.particles.spawnSparks(this.x - Math.cos(this.chargeAngle) * 35, this.y - Math.sin(this.chargeAngle) * 35, 2, '#ef4444');
+      }
+      if (this.stateTimer <= 0) {
+        this.state = 'CHARGING';
+        this.stateTimer = 1.35;
+        this.vx = Math.cos(this.chargeAngle) * this.chargeSpeed;
+        this.vy = Math.sin(this.chargeAngle) * this.chargeSpeed;
+        if (game?.sound?.playCannonLaunch) game.sound.playCannonLaunch();
+        if (game?.camera) game.camera.shake(18, 0.4);
+      }
+    } else if (this.state === 'CHARGING') {
+      // Kinetic-cannon-like near-frictionless charge!
+      this.vx *= Math.pow(0.992, dt * 60);
+      this.vy *= Math.pow(0.992, dt * 60);
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.facingAngle = Math.atan2(this.vy, this.vx);
+      this.stateTimer -= dt;
+
+      this.trail.push({ x: this.x, y: this.y });
+      if (this.trail.length > 14) this.trail.shift();
+
+      if (game?.particles && Math.random() < 0.8) {
+        game.particles.spawnSparks(this.x, this.y, 2, '#ef4444');
+      }
+
+      // Check Firewall Barrier Intercept!
+      if (game?.activeFirewalls && this.hitInvuln <= 0) {
+        for (const fw of game.activeFirewalls) {
+          if (!fw.isActive) continue;
+          const dWall = fw.distanceToPoint(this.x, this.y);
+          if (dWall < this.radius + fw.thickness * 0.55) {
+            this.hitsTaken++;
+            this.hitInvuln = 0.8;
+            this.flinchTimer = 0.6;
+            fw.isActive = false; // Firewall consumed on intercepting the charge!
+            this.vx *= -0.35;
+            this.vy *= -0.35;
+            this.state = 'STUNNED';
+            this.stateTimer = 2.2;
+            this.trail = [];
+
+            if (game.sound?.playFirewallBlock) game.sound.playFirewallBlock();
+            if (game.camera) game.camera.shake(32, 0.75);
+            if (game.particles) {
+              game.particles.spawnExplosion(this.x, this.y);
+              game.particles.spawnSparks(this.x, this.y, 65, '#ff5500');
+              game.particles.spawnSparks(this.x, this.y, 45, '#fbbf24');
+              game.particles.spawnSparks(this.x, this.y, 30, '#ffffff');
+            }
+            game.updateBossHUD();
+
+            if (this.hitsTaken >= this.hitsRequired) {
+              game.showTemporaryToast(`🔥🐴 TROJAN HORSE INCINERATED BY FIREWALL (${this.hitsTaken}/${this.hitsRequired})!`, '🏆');
+              game.defeatBoss(this);
+              return;
+            } else {
+              game.showTemporaryToast(`🔥 FIREWALL INTERCEPT! TROJAN HORSE SCORCHED (${this.hitsTaken}/${this.hitsRequired})!`, '🔥');
+            }
+            break;
+          }
+        }
+      }
+
+      if (this.state === 'CHARGING' && (this.stateTimer <= 0 || Math.hypot(this.vx, this.vy) < 320)) {
+        this.state = 'RECOVER';
+        this.stateTimer = 0.7;
+        this.trail = [];
+      }
+    } else if (this.state === 'RECOVER') {
+      this.vx *= Math.pow(0.85, dt * 60);
+      this.vy *= Math.pow(0.85, dt * 60);
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      this.stateTimer -= dt;
+      if (this.stateTimer <= 0) {
+        this.state = 'TRACKING';
+        this.stateTimer = Math.max(1.0, 1.5 - this.variantLevel * 0.15);
+      }
+    }
+
+    // Bounce off World Perimeter Walls
+    const pad = this.radius + 12;
+    if (this.x < pad) { this.x = pad; this.vx = Math.abs(this.vx) * 0.85; }
+    else if (this.x > CONFIG.WORLD.WIDTH - pad) { this.x = CONFIG.WORLD.WIDTH - pad; this.vx = -Math.abs(this.vx) * 0.85; }
+    if (this.y < pad) { this.y = pad; this.vy = Math.abs(this.vy) * 0.85; }
+    else if (this.y > CONFIG.WORLD.HEIGHT - pad) { this.y = CONFIG.WORLD.HEIGHT - pad; this.vy = -Math.abs(this.vy) * 0.85; }
+
+    // Player Collision Check (Heavy Charge Damage!)
+    const pDist = Math.hypot(player.x - this.x, player.y - this.y);
+    if (pDist < this.radius + player.radius && this.state !== 'STUNNED') {
+      const isChargeHit = this.state === 'CHARGING';
+      const dmg = isChargeHit ? this.chargeDamage : this.contactDamage;
+      const knock = isChargeHit ? 820 : 420;
+      const pushAng = isChargeHit ? this.chargeAngle : Math.atan2(player.y - this.y, player.x - this.x);
+      if (player.takeDamage(dmg, Math.cos(pushAng) * knock, Math.sin(pushAng) * knock, game?.sound, game?.particles)) {
+        game?.triggerDamageFlash?.();
+        game?.updatePlayerHealthUI?.();
+        game?.camera?.shake(isChargeHit ? 28 : 14, isChargeHit ? 0.6 : 0.3);
+        game?.showTemporaryToast(
+          isChargeHit ? `🐴💥 TRAMPLED BY TROJAN HORSE CHARGE! [-${dmg} HP]` : `🐴 TROJAN HORSE CONTACT! [-${dmg} HP]`,
+          '💥'
+        );
+      }
+    }
+  }
+
+  render(ctx, cam) {
+    if (!this.isAlive) return;
+
+    // 1. Charge Motion Trail
+    for (let i = 0; i < this.trail.length; i++) {
+      const pt = cam.toScreen(this.trail[i].x, this.trail[i].y);
+      const alpha = ((i + 1) / this.trail.length) * 0.45;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, this.radius * (0.45 + 0.45 * (i / this.trail.length)), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(239, 68, 68, ${alpha.toFixed(2)})`;
+      ctx.fill();
+    }
+
+    const sp = cam.toScreen(this.x, this.y);
+
+    // 2. Telegraph Dotted Charge Lane (Kinetic-style warning corridor!)
+    if (this.state === 'TELEGRAPH') {
+      const endX = this.x + Math.cos(this.chargeAngle) * 780;
+      const endY = this.y + Math.sin(this.chargeAngle) * 780;
+      const ep = cam.toScreen(endX, endY);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([14, 10]);
+      ctx.lineDashOffset = -this.animTime * 140;
+      ctx.shadowColor = '#ef4444';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(sp.x, sp.y);
+      ctx.lineTo(ep.x, ep.y);
+      ctx.stroke();
+
+      // Warning band edges
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.22)';
+      ctx.lineWidth = this.radius * 1.6;
+      ctx.beginPath();
+      ctx.moveTo(sp.x, sp.y);
+      ctx.lineTo(ep.x, ep.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 3. Armored Cyber Trojan Horse Chassis
+    ctx.save();
+    ctx.translate(sp.x, sp.y);
+    ctx.rotate(this.facingAngle);
+
+    const isCharging = this.state === 'CHARGING';
+    const isStunned = this.state === 'STUNNED';
+    const glowCol = isStunned ? '#ff5500' : (isCharging ? '#ff2a55' : '#ef4444');
+    ctx.shadowColor = glowCol;
+    ctx.shadowBlur = isCharging ? 28 : 16;
+
+    // Armored Wooden/Steel Trojan Horse Body (top-down geometric silhouette)
+    ctx.fillStyle = isStunned ? '#431407' : '#2b1810';
+    ctx.strokeStyle = isCharging ? '#ff2a55' : '#d97706';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(48, 0);          // Armored horse snout / battering ram
+    ctx.lineTo(28, -22);        // Neck / crest
+    ctx.lineTo(14, -36);        // Left flank armor
+    ctx.lineTo(-42, -32);       // Left rear haunch
+    ctx.lineTo(-50, 0);         // Tail thruster
+    ctx.lineTo(-42, 32);        // Right rear haunch
+    ctx.lineTo(14, 36);         // Right flank armor
+    ctx.lineTo(28, 22);         // Right neck
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Circuit plank seams & cyber-rivets
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-36, -18); ctx.lineTo(18, -18);
+    ctx.moveTo(-36, 0);   ctx.lineTo(36, 0);
+    ctx.moveTo(-36, 18);  ctx.lineTo(18, 18);
+    ctx.stroke();
+
+    // Crested Mechanical Mane & Ears
+    ctx.fillStyle = '#7c2d12';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(16, -24); ctx.lineTo(24, -14); ctx.lineTo(6, -12); ctx.closePath();
+    ctx.moveTo(16, 24);  ctx.lineTo(24, 14);  ctx.lineTo(6, 12);  ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing Red Hacked Visor Eyes
+    ctx.fillStyle = isStunned ? '#fbbf24' : '#ff003c';
+    ctx.shadowColor = '#ff003c';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(28, -9, 4.5, 0, Math.PI * 2);
+    ctx.arc(28, 9, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rear Kinetic Charge Thrusters
+    if (isCharging || this.state === 'TELEGRAPH') {
+      ctx.fillStyle = '#00f3ff';
+      ctx.beginPath();
+      ctx.moveTo(-50, -14); ctx.lineTo(-76 - Math.random() * 18, 0); ctx.lineTo(-50, 14);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    // 4. Overhead Segmented Firewall Hit Track
+    ctx.save();
+    const barW = 92;
+    const barH = 7;
+    const bx = sp.x - barW / 2;
+    const by = sp.y - this.radius - 22;
+    ctx.fillStyle = 'rgba(7, 10, 18, 0.88)';
+    ctx.fillRect(bx - 2, by - 2, barW + 4, barH + 4);
+    const segGap = 3;
+    const segW = (barW - segGap * (this.hitsRequired - 1)) / this.hitsRequired;
+    for (let i = 0; i < this.hitsRequired; i++) {
+      const remaining = this.hitsRequired - this.hitsTaken;
+      ctx.fillStyle = i < remaining ? '#ef4444' : '#1e293b';
+      ctx.fillRect(bx + i * (segW + segGap), by, segW, barH);
+    }
+    ctx.font = 'bold 9px "JetBrains Mono", monospace';
+    ctx.fillStyle = isStunned ? '#fbbf24' : '#ffffff';
+    ctx.textAlign = 'center';
+    const stateTag = this.state === 'TELEGRAPH' ? '⚠️ INCOMING CHARGE! [PRESS R]' : (isStunned ? '🔥 SCORCHED!' : `FIREWALL BLOCKS: ${this.hitsTaken}/${this.hitsRequired}`);
+    ctx.fillText(stateTag, sp.x, by - 5);
+    ctx.restore();
+  }
+}
+
+// Canonical 5 Boss Entities: BugBoss, ThermalGolemBoss (Overheat Daemon), GlitchedSpriteBoss, CorruptedFileBoss, TrojanHorseBoss
 
 // ============================================================================
 class PatchDroneEntity {
@@ -5332,57 +6699,65 @@ class PatchDroneEntity {
     this.x += this.vx * dt;
     this.y += this.vy * dt;
 
-    // Assist with rebooting rack if nearby
+    // Assist with rebooting rack or terminal power hold if nearby
     if (game.rebootingRack && Math.hypot(this.x - game.rebootingRack.x, this.y - game.rebootingRack.y) < 220) {
       game.rebootHoldTime += dt * 0.35; // Drone speeds up reboot hold!
       if (Math.random() < 0.25) {
         game.particles.spawnSparks(game.rebootingRack.x + 29, game.rebootingRack.y + 46, 2, '#00f3ff');
       }
     }
+    if (game.terminalPowerTargetRack && game.terminalPowerHoldTime > 0) {
+      game.terminalPowerHoldTime += dt * 0.35; // Drone speeds up terminal power hold!
+    }
 
-    // Auto-patch carried cables when player or drone is within ~140px of target rack
-    if (game.activeCable) {
-      if (game.activeCable instanceof MultiHopCable) {
-        const target = game.activeCable.getCurrentTargetRack();
+    // Auto-patch ALL carried cables (primary + Tri-Link extra cables) when within ~140px of target rack
+    const allCables = typeof game.getAllActiveCables === 'function'
+      ? game.getAllActiveCables()
+      : (game.activeCable ? [game.activeCable] : []);
+    for (const cable of allCables) {
+      if (cable instanceof MultiHopCable) {
+        const target = cable.getCurrentTargetRack();
         if (target) {
           const rCenter = { x: target.x + target.width / 2, y: target.y + target.height / 2 };
           const distToPlayer = Math.hypot(this.player.x - rCenter.x, this.player.y - rCenter.y);
           const distToDrone = Math.hypot(this.x - rCenter.x, this.y - rCenter.y);
           if (distToPlayer <= 140 || distToDrone <= 140) {
-            const isDone = game.activeCable.advanceHop(target);
+            const isDone = cable.advanceHop(target);
             if (!isDone) {
               game.sound?.playBusHop?.();
               game.particles?.spawnSparks?.(rCenter.x, rCenter.y, 22, '#00ff9d');
-              const nextTarget = game.activeCable.getCurrentTargetRack();
+              const nextTarget = cable.getCurrentTargetRack();
               game.showTemporaryToast(`🛸 DRONE AUTO-PATCHED HOP! NEXT: ${nextTarget?.id || 'COMPLETE'}`);
               game.updateObjectiveUI?.();
             } else {
-              game.connectedCables.push(game.activeCable);
-              game.activeCable.sourceRack.resolveError();
+              game.connectedCables.push(cable);
+              cable.sourceRack.resolveError();
               game.sound?.playPlugSuccess?.();
               game.particles?.spawnSparks?.(rCenter.x, rCenter.y, 45, '#00ff9d');
-              const totalNodes = game.activeCable.hops.length;
+              const totalNodes = cable.hops.length;
               const reward = 30 + (totalNodes * 20);
               game.addCredits(reward, `+${reward} ⚡ AUTO-PATCH RESTORED BY DRONE (${totalNodes} NODES)`);
-              game.activeCable = null;
+              if (typeof game.removeCarriedCable === 'function') game.removeCarriedCable(cable);
+              else game.activeCable = null;
               game.updateObjectiveUI?.();
             }
           }
         }
-      } else if (game.activeCable instanceof PatchCable && game.activeCable.targetRack) {
-        const target = game.activeCable.targetRack;
+      } else if (cable instanceof PatchCable && cable.targetRack) {
+        const target = cable.targetRack;
         const rCenter = { x: target.x + target.width / 2, y: target.y + target.height / 2 };
         const distToPlayer = Math.hypot(this.player.x - rCenter.x, this.player.y - rCenter.y);
         const distToDrone = Math.hypot(this.x - rCenter.x, this.y - rCenter.y);
         if (distToPlayer <= 140 || distToDrone <= 140) {
-          game.activeCable.connect(target);
-          game.connectedCables.push(game.activeCable);
-          game.activeCable.sourceRack.resolveError();
+          cable.connect(target);
+          game.connectedCables.push(cable);
+          cable.sourceRack.resolveError();
           target.isTargetDestination = false;
           game.sound?.playPlugSuccess?.();
           game.particles?.spawnSparks?.(rCenter.x, rCenter.y, 35, '#00ff9d');
           game.addCredits(60, '+60 ⚡ DRONE AUTO-PATCHED WIRE LINK');
-          game.activeCable = null;
+          if (typeof game.removeCarriedCable === 'function') game.removeCarriedCable(cable);
+          else game.activeCable = null;
           game.updateObjectiveUI?.();
         }
       }
@@ -5677,19 +7052,42 @@ class Game {
     this.racks = [];
     this.connectedCables = [];
     this.activeCable = null;
+    this.extraCables = []; // Additional carried cables when owning Tri-Link (up to 3 total)
     this.incidentTimer = 0;
     this.dividendTimer = 0;
     this.activeCodeMemo = null;
+    this.scannedPins = []; // Unlimited scanned PIN queue when owning Sentry Auto-Patch Companion
     this.unlockedErrors = new Set();
 
-    // Hard reboot hold state
+    // Hard reboot, server upgrade, NOC terminal power hold, & On-floor Terminal Hold state (Boss 4 / Sentry Batch)
     this.rebootingRack = null;
     this.rebootHoldTime = 0.0;
+    this.upgradingRack = null;
+    this.upgradeHoldTime = 0.0;
+    this.terminalPowerTargetRack = null;
+    this.terminalPowerHoldTime = 0.0;
+    this.isMouseDown = false;
+    this.terminalHoldMode = null; // 'BOSS4' | 'SENTRY_REBOOT' | null
+    this.terminalHoldTime = 0.0;
+    this.terminalHoldRequired = 10.0;
+    this.terminalHoldStation = null;
+    this.terminalBatchRebootRacks = [];
+
+    // Boss 5 Firewall Deployer & Bullet-Time Aiming State
+    this.firewallCharges = 0;
+    this.firewallCooldown = 0;
+    this.isFirewallAiming = false;
+    this.firewallAimX = 0;
+    this.firewallAimY = 0;
+    this.firewallAimAngle = 0;
+    this.firewallManualAngleOffset = 0;
+    this.activeFirewalls = [];
 
     // Currency, Powerup Purchases & Permanent Upgrades
     this.credits = 100; // Starting credit balance
     this.energyDrinkPurchases = 0;
     this.magnetPurchases = 0;
+    this.reachExtenderPurchases = 0;
     this.powerupMaxLimitBonus = 0;
     this.shopClearanceLevel = 0;
     this.hasPortableTerminal = false;
@@ -5930,15 +7328,19 @@ class Game {
     const spawnY = hostRack.y + hostRack.height + 70;
 
     this.currentBossWave = waveNumber;
-    const coreIndex = (waveNumber - 1) % 3;
-    const variantLevel = Math.floor((waveNumber - 1) / 3);
+    const coreIndex = (waveNumber - 1) % 5;
+    const variantLevel = Math.floor((waveNumber - 1) / 5);
     let boss;
     if (coreIndex === 0) {
       boss = new BugBoss(spawnX, spawnY, hostRack, variantLevel);
     } else if (coreIndex === 1) {
       boss = new ThermalGolemBoss(spawnX, spawnY, hostRack, variantLevel);
-    } else {
+    } else if (coreIndex === 2) {
       boss = new GlitchedSpriteBoss(spawnX, spawnY, hostRack, variantLevel);
+    } else if (coreIndex === 3) {
+      boss = new CorruptedFileBoss(spawnX, spawnY, hostRack, variantLevel);
+    } else {
+      boss = new TrojanHorseBoss(spawnX, spawnY, hostRack, variantLevel);
     }
 
     this.activeBoss = boss;
@@ -5946,6 +7348,9 @@ class Game {
     this.bossSpawned = true;
     if (boss instanceof GlitchedSpriteBoss) {
       this.emergencyCannonCooldown = 0;
+    }
+    if (boss instanceof TrojanHorseBoss) {
+      this.firewallCooldown = 0;
     }
 
     // Dramatic spawn audio & visual feedback
@@ -5966,12 +7371,17 @@ class Game {
         if (boss instanceof BugBoss) rLabel.textContent = 'HEAVY ROPE WRAPS';
         else if (boss instanceof ThermalGolemBoss) rLabel.textContent = 'CORE TEMPERATURE';
         else if (boss instanceof GlitchedSpriteBoss) rLabel.textContent = 'KINETIC HITS';
+        else if (boss instanceof CorruptedFileBoss) rLabel.textContent = 'EXECUTION PHASE';
+        else if (boss instanceof TrojanHorseBoss) rLabel.textContent = 'FIREWALL BLOCKS';
         else rLabel.textContent = boss.restraintName || 'RESTRAINT COILS';
       }
 
       if (this.bossCoilsTrack) {
         this.bossCoilsTrack.innerHTML = '';
-        const dotCount = (boss instanceof GlitchedSpriteBoss) ? boss.hitsRequired : ((boss instanceof ThermalGolemBoss) ? 0 : boss.maxWraps);
+        let dotCount = boss.maxWraps || 3;
+        if (boss instanceof GlitchedSpriteBoss || boss instanceof TrojanHorseBoss) dotCount = boss.hitsRequired;
+        else if (boss instanceof ThermalGolemBoss) dotCount = 0;
+        else if (boss instanceof CorruptedFileBoss) dotCount = 3; // 3 Execution Stages
         for (let i = 0; i < dotCount; i++) {
           const dot = document.createElement('div');
           dot.className = 'boss-coil-dot';
@@ -5987,6 +7397,8 @@ class Game {
     if (boss instanceof BugBoss) objectiveHint = 'RETRIEVE HEAVY ROPE FROM SUPPLIES CLOSET!';
     else if (boss instanceof ThermalGolemBoss) objectiveHint = 'RETRIEVE FIRE EXTINGUISHER FROM SUPPLIES CLOSET TO EXTINGUISH & SHATTER!';
     else if (boss instanceof GlitchedSpriteBoss) objectiveHint = 'GET EMERGENCY CANNON CHARGES FROM SUPPLIES CLOSET & RAM BOSS WITH [F]!';
+    else if (boss instanceof CorruptedFileBoss) objectiveHint = 'PHASE 1: HOLD [E] AT NOC TERMINAL FOR 10s (DO NOT OPEN MODAL)!';
+    else if (boss instanceof TrojanHorseBoss) objectiveHint = 'RETRIEVE FIREWALL FROM SUPPLIES CLOSET & DEPLOY WITH [R] BEFORE CHARGES (3x)!';
     else objectiveHint = `RETRIEVE ${boss.restraintName} FROM SUPPLIES CLOSET!`;
 
     this.showTemporaryToast(`${devTag}${boss.title} ACTIVE! ${objectiveHint}`, boss.icon);
@@ -6055,6 +7467,87 @@ class Game {
           this.bossStatusText.textContent = `⏳ CANNON RECHARGING (${this.cannonCooldown.toFixed(1)}s) // SLALOM CLOSE (<300px) TO PREVENT DODGES! (${boss.hitsTaken}/${boss.hitsRequired} HITS)`;
         } else {
           this.bossStatusText.textContent = `🎯 CANNON READY [PRESS F] // SLALOM CLOSE (<300px) OR SPRITE WILL DODGE LONG SHOTS! (${boss.hitsTaken}/${boss.hitsRequired} HITS)`;
+        }
+      }
+      return;
+    }
+
+    if (boss instanceof CorruptedFileBoss) {
+      let progressFrac = 0;
+      let completedStages = 0;
+      if (boss.phase === 'TERMINAL_HOLD') {
+        progressFrac = (boss.terminalHoldProgress / boss.terminalHoldRequired) * 0.33;
+        completedStages = 0;
+      } else if (boss.phase === 'ADMIN_PIN_SCAN') {
+        const totalPins = boss.adminTargetRackIds.size || 5;
+        progressFrac = 0.33 + (boss.scannedAdminRackIds.size / totalPins) * 0.33;
+        completedStages = 1;
+      } else {
+        const wrapFrac = Math.min(0.95, (boss.currentWrapAngle || 0) / (Math.PI * 2));
+        progressFrac = 0.66 + ((boss.completedWraps + wrapFrac) / boss.maxWraps) * 0.34;
+        completedStages = 2;
+      }
+      const remainingPct = Math.max(0, Math.min(100, (1.0 - progressFrac) * 100));
+      if (this.bossHpFill) {
+        this.bossHpFill.style.width = `${remainingPct.toFixed(1)}%`;
+        this.bossHpFill.style.backgroundColor = '#22c55e';
+      }
+      if (this.bossCoilsTrack) {
+        const dots = this.bossCoilsTrack.querySelectorAll('.boss-coil-dot');
+        dots.forEach((dot, idx) => {
+          dot.classList.toggle('active', idx < completedStages);
+          dot.style.backgroundColor = idx < completedStages ? '#22c55e' : '';
+        });
+      }
+      if (this.bossCoilsCount) {
+        if (boss.phase === 'TERMINAL_HOLD') {
+          this.bossCoilsCount.textContent = `${boss.terminalHoldProgress.toFixed(1)}s / 10s`;
+        } else if (boss.phase === 'ADMIN_PIN_SCAN') {
+          this.bossCoilsCount.textContent = `${boss.scannedAdminRackIds.size} / ${boss.adminTargetRackIds.size || 5} PINS`;
+        } else {
+          this.bossCoilsCount.textContent = `${boss.completedWraps} / ${boss.maxWraps} WRAPS`;
+        }
+      }
+      if (this.bossStatusText) {
+        if (boss.phase === 'TERMINAL_HOLD') {
+          this.bossStatusText.textContent = `🙂 PHASE 1/3: HOLD [E] AT NOC TERMINAL FOR 10s (${boss.terminalHoldProgress.toFixed(1)}s/10.0s)!`;
+        } else if (boss.phase === 'ADMIN_PIN_SCAN') {
+          const left = Math.max(0, (boss.adminTargetRackIds.size || 5) - boss.scannedAdminRackIds.size);
+          this.bossStatusText.textContent = `🔑 PHASE 2/3: SCAN ${left} MORE RANDOM ADMIN PIN SERVERS (${boss.scannedAdminRackIds.size}/${boss.adminTargetRackIds.size || 5})!`;
+        } else if (!(this.activeCable instanceof RestraintRope)) {
+          this.bossStatusText.textContent = `🪢 PHASE 3/3: ADMIN GRANTED! GET HEAVY ROPE AT SUPPLIES CLOSET & WRAP BOSS ${boss.maxWraps}x!`;
+        } else {
+          this.bossStatusText.textContent = `🪢 PHASE 3/3: CIRCLE CORRUPTED FILE TO WRAP HEAVY ROPE (${boss.completedWraps}/${boss.maxWraps})!`;
+        }
+      }
+      return;
+    }
+
+    if (boss instanceof TrojanHorseBoss) {
+      const remainingHits = Math.max(0, boss.hitsRequired - boss.hitsTaken);
+      const remainingPct = Math.max(0, Math.min(100, (remainingHits / boss.hitsRequired) * 100));
+      if (this.bossHpFill) {
+        this.bossHpFill.style.width = `${remainingPct.toFixed(1)}%`;
+        this.bossHpFill.style.backgroundColor = '#ef4444';
+      }
+      if (this.bossCoilsCount) {
+        this.bossCoilsCount.textContent = `${boss.hitsTaken} / ${boss.hitsRequired} BLOCKS`;
+      }
+      if (this.bossCoilsTrack) {
+        const dots = this.bossCoilsTrack.querySelectorAll('.boss-coil-dot');
+        dots.forEach((dot, idx) => {
+          dot.classList.toggle('completed', idx < boss.hitsTaken);
+          dot.style.backgroundColor = idx < boss.hitsTaken ? '#ff5500' : '';
+        });
+      }
+      if (this.bossStatusText) {
+        if ((this.firewallCharges || 0) <= 0) {
+          const cd = Math.ceil(this.firewallCooldown || 0);
+          this.bossStatusText.textContent = cd > 0
+            ? `🔥 FIREWALL DISPENSER RECHARGING (${cd}s) — DODGE TROJAN CHARGES! (${boss.hitsTaken}/${boss.hitsRequired})`
+            : `🔥 RETRIEVE FIREWALL AT SOUTH SUPPLIES CLOSET! DEPLOY WITH [R] BEFORE CHARGES! (${boss.hitsTaken}/${boss.hitsRequired})`;
+        } else {
+          this.bossStatusText.textContent = `🔥 FIREWALL ARMED (${this.firewallCharges}) [PRESS R] — DROP WALL RIGHT BEFORE TROJAN CHARGES! (${boss.hitsTaken}/${boss.hitsRequired})`;
         }
       }
       return;
@@ -6135,6 +7628,15 @@ class Game {
     this.emfPylonsRemaining = 0;
     this.deployedPylons = [];
     this.scramLimpetsRemaining = 0;
+    if (this.isFirewallAiming) this.cancelFirewallAim();
+    this.firewallCharges = 0;
+    this.firewallCooldown = 0;
+    if (this.terminalHoldMode === 'BOSS4') {
+      this.terminalHoldMode = null;
+      this.terminalHoldTime = 0;
+      this.terminalHoldStation = null;
+      this.sound.stopRebootCharge();
+    }
 
     // Massive defeat explosion & sound effects
     this.camera.shake(38, 1.2);
@@ -6238,10 +7740,13 @@ class Game {
       btnText: `CLAIM SHOP OVERCLOCK (+3)`
     };
 
-    // Slots 2 & 3: Randomly drawn from [teleporter, portable_terminal, patch_drone (if unowned)]
+    // Slots 2 & 3: Randomly drawn from [teleporter, portable_terminal, patch_drone (if unowned), tri_link_scanner (if unowned)]
     const randomPool = ['teleporter', 'portable_terminal'];
     if (!this.player.hasPatchDrone) {
       randomPool.push('patch_drone');
+    }
+    if (!this.player.hasTriLink) {
+      randomPool.push('tri_link_scanner');
     }
 
     // Shuffle randomPool
@@ -6289,9 +7794,20 @@ class Game {
           pill: 'AUTOMATED LOGISTICS',
           icon: '🛸',
           name: 'Sentry Auto-Patch Companion',
-          desc: `An autonomous companion drone that follows your cart. Automatically plugs carried cables into target server racks within ~140px, and speeds up manual reboot holds!`,
+          desc: `Auto-plugs carried cables within ~140px, speeds up reboots, AND lets you scan unlimited server PINs (auth, bug, reboot) and batch-fix/hold-reboot all of them at once at any NOC terminal!`,
           status: `PROTOTYPE DRONE: 1-TIME APEX REQUISITION`,
           btnText: `DEPLOY SENTRY DRONE`
+        };
+      }
+      if (id === 'tri_link_scanner') {
+        return {
+          id: 'tri_link_scanner',
+          pill: 'MULTI-THREAD OPS',
+          icon: '🔗',
+          name: 'Tri-Link Multi-Scanner & Reel',
+          desc: `Pressing [E] automatically scans up to the 3 closest servers at once, OR picks up & carries patch wires for up to the 3 closest cable-fault servers simultaneously!`,
+          status: `PROTOTYPE ARRAY: 1-TIME APEX REQUISITION`,
+          btnText: `INSTALL TRI-LINK ARRAY`
         };
       }
     });
@@ -6334,6 +7850,8 @@ class Game {
       this.grantPortableTerminalReward();
     } else if (rewardId === 'patch_drone') {
       this.grantPatchDroneReward();
+    } else if (rewardId === 'tri_link_scanner') {
+      this.grantTriLinkReward();
     }
 
     if (this.interactiveTutorial?.isActive) {
@@ -6378,7 +7896,18 @@ class Game {
     if (this.sound?.playLevelUp) this.sound.playLevelUp();
     this.particles.spawnSparks(this.player.x, this.player.y, 50, '#00f3ff');
     this.particles.spawnSparks(this.player.x, this.player.y, 30, '#00ff9d');
-    this.showTemporaryToast('🛸 SENTRY AUTO-PATCH DRONE ONLINE! Drone will auto-plug carried cables within ~140px of target racks!', '🛸');
+    this.showTemporaryToast('🛸 SENTRY DRONE ONLINE! Auto-plugs cables + unlimited multi-PIN scans & batch terminal fixes!', '🛸');
+    this.closeBossRewardModal();
+    this.updateBuffDisplay();
+    this.calculateSynergies();
+  }
+
+  grantTriLinkReward() {
+    this.player.hasTriLink = true;
+    if (this.sound?.playLevelUp) this.sound.playLevelUp();
+    this.particles.spawnSparks(this.player.x, this.player.y, 55, '#c084fc');
+    this.particles.spawnSparks(this.player.x, this.player.y, 35, '#00ff9d');
+    this.showTemporaryToast('🔗 TRI-LINK ARRAY INSTALLED! Scan or carry patch wires for the 3 closest servers at once!', '🔗');
     this.closeBossRewardModal();
     this.updateBuffDisplay();
     this.calculateSynergies();
@@ -6438,7 +7967,7 @@ class Game {
   }
 
   filterShopCards(category) {
-    const activeItems = ['energy_drink', 'cannon', 'replacement_chassis'];
+    const activeItems = ['energy_drink', 'cannon', 'reach_extender', 'replacement_chassis'];
     document.querySelectorAll('.shop-card').forEach(card => {
       const item = card.dataset.item;
       if (!activeItems.includes(item)) {
@@ -6508,6 +8037,81 @@ class Game {
     this.keys = {};
   }
 
+  hasClosetGearEquipped() {
+    return Boolean(
+      this.hasFireExtinguisher ||
+      this.hasCryoCanister ||
+      (this.activeCable instanceof RestraintRope) ||
+      (this.activeCable instanceof ContainmentWire) ||
+      this.hasQuarantineBarrier ||
+      (this.emfPylonsRemaining || 0) > 0 ||
+      (this.scramLimpetsRemaining || 0) > 0
+    );
+  }
+
+  syncClosetGearSpeedPenalty() {
+    if (this.player) {
+      this.player.isCarryingClosetGear = this.hasClosetGearEquipped();
+    }
+  }
+
+  returnClosetGear() {
+    if (!this.hasClosetGearEquipped()) return false;
+    this.hasFireExtinguisher = false;
+    this.hasCryoCanister = false;
+    this.isExtinguisherSpraying = false;
+    this.isCryoSpraying = false;
+    this.extinguishingRack = null;
+    this.extinguishHoldTime = 0;
+    this.hasQuarantineBarrier = false;
+    this.emfPylonsRemaining = 0;
+    this.scramLimpetsRemaining = 0;
+    if (this.activeCable instanceof RestraintRope || this.activeCable instanceof ContainmentWire) {
+      this.dropActiveCable(true);
+      this.activeCable = null;
+    }
+    this.syncClosetGearSpeedPenalty();
+    this.sound?.playCabinetOpen?.();
+    this.sound?.playPlugSuccess?.();
+    if (this.suppliesCloset) {
+      this.particles?.spawnSparks?.(
+        this.suppliesCloset.x + this.suppliesCloset.width / 2,
+        this.suppliesCloset.y + this.suppliesCloset.height / 2,
+        35,
+        '#00ff9d'
+      );
+    }
+    this.showTemporaryToast('↩️ GEAR RETURNED TO SUPPLIES CLOSET // FULL MOVEMENT SPEED RESTORED!', '✅');
+    this.updateBuffDisplay?.();
+    this.updateSuppliesModalUI?.();
+    this.updateBossHUD?.();
+    this.updateObjectiveUI?.();
+    return true;
+  }
+
+  buyMedkitFromCloset() {
+    const cost = CONFIG.SUPPLIES?.MEDKIT_COST ?? 300;
+    if (this.player.hp >= this.player.maxHp) {
+      this.sound?.playTerminalFail?.();
+      this.showTemporaryToast('🩺 INTEGRITY ALREADY AT 100% MAX HP!', '🩺');
+      return false;
+    }
+    if (this.credits < cost) {
+      this.sound?.playTerminalFail?.();
+      this.showTemporaryToast(`❌ INSUFFICIENT FUNDS FOR MEDKIT (NEED ${cost} ⚡, HAVE ${this.credits} ⚡)`, '🩺');
+      return false;
+    }
+    this.addCredits(-cost);
+    this.player.hp = this.player.maxHp;
+    this.updatePlayerHealthUI();
+    this.sound?.playMedkitHeal?.();
+    this.particles.spawnSparks(this.player.x, this.player.y, 45, '#00ff9d');
+    this.particles.spawnSparks(this.player.x, this.player.y, 25, '#ffffff');
+    this.showTemporaryToast(`🩺 TRAUMA MEDKIT APPLIED! INTEGRITY FULLY RESTORED (${this.player.maxHp}/${this.player.maxHp} HP)!`, '🩺');
+    if (this.isSuppliesModalOpen) this.updateSuppliesModalUI();
+    return true;
+  }
+
   updateSuppliesModalUI() {
     const disp = document.getElementById('supplies-credits-display');
     if (disp) disp.textContent = this.credits;
@@ -6520,76 +8124,172 @@ class Game {
         <div class="card-icon">🧯</div>
         <div class="card-info">
           <div class="card-name">Class-C Industrial Fire Extinguisher <span style="font-size: 0.68rem; color: #ff5500;">[DEFCON 1 SUPPRESSION]</span></div>
-          <div class="card-desc">Pressurized chemical CO2 foam. Hold [E] near the Overheat Daemon to extinguish its core, or use it to put out server racks engulfed in flames!</div>
+          <div class="card-desc">Pressurized chemical CO2 foam (-30% move speed while carried). Hold [E] near the Overheat Daemon or burning server racks to extinguish flames! Return to closet or press [Q] when done.</div>
         </div>
-        <button type="button" class="btn-buy" id="btn-retrieve-extinguisher" style="background: ${isEquipped ? '#334155' : 'linear-gradient(135deg, #ea580c, #ff5500)'}; color: #fff; font-weight: 700;">
-          ${isEquipped ? '✓ EQUIPPED' : 'FREE RETRIEVE'}
+        <button type="button" class="btn-buy" id="btn-retrieve-extinguisher" style="background: ${isEquipped ? 'linear-gradient(135deg, #059669, #10b981)' : 'linear-gradient(135deg, #ea580c, #ff5500)'}; color: #fff; font-weight: 700;">
+          ${isEquipped ? '↩️ RETURN TO CLOSET' : 'FREE RETRIEVE'}
         </button>`;
       card.querySelector('#btn-retrieve-extinguisher')?.addEventListener('click', () => {
+        if (this.hasFireExtinguisher || this.hasCryoCanister) {
+          this.returnClosetGear();
+          this.closeSuppliesModal();
+          return;
+        }
         this.hasFireExtinguisher = true;
         this.hasCryoCanister = true;
+        this.syncClosetGearSpeedPenalty();
         this.sound.playCabinetOpen();
-        this.showTemporaryToast('🧯 FIRE EXTINGUISHER EQUIPPED! HOLD [E] NEAR FIERY DAEMON OR BURNING RACKS TO EXTINGUISH FLAMES!', '🧯');
+        this.showTemporaryToast('🧯 FIRE EXTINGUISHER EQUIPPED (-30% SPEED)! HOLD [E] NEAR DAEMON/FIRE OR RETURN TO CLOSET!', '🧯');
+        this.updateBuffDisplay();
         this.closeSuppliesModal();
       });
       return card;
     };
 
-    // Active Mission Boss Gear Grid
+    const createRackRopeCard = () => {
+      const card = document.createElement('div');
+      card.className = 'shop-card';
+      const isEquipped = this.activeCable instanceof RackRestraintRope;
+      card.innerHTML = `
+        <div class="card-icon">🪢</div>
+        <div class="card-info">
+          <div class="card-name">Heavy Execution Rope <span style="font-size: 0.68rem; color: #22c55e;">[CORRUPTED FILE PURGE]</span></div>
+          <div class="card-desc">Heavy braided restraint rope (-30% move speed while carried). Loop 1 full circle around a Corrupted File server rack to execute and purge it!</div>
+        </div>
+        <button type="button" class="btn-buy" id="btn-retrieve-rack-rope" style="background: ${isEquipped ? 'linear-gradient(135deg, #059669, #10b981)' : 'linear-gradient(135deg, #16a34a, #22c55e)'}; color: #fff; font-weight: 700;">
+          ${isEquipped ? '↩️ RETURN TO CLOSET' : 'FREE RETRIEVE'}
+        </button>`;
+      card.querySelector('#btn-retrieve-rack-rope')?.addEventListener('click', () => {
+        if (this.activeCable instanceof RackRestraintRope) {
+          this.returnClosetGear();
+          this.closeSuppliesModal();
+          return;
+        }
+        if (this.activeCable) this.dropActiveCable(true);
+        const targetRack = this.racks.find(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE) || null;
+        this.activeCable = new RackRestraintRope(this.suppliesCloset, targetRack);
+        this.syncClosetGearSpeedPenalty();
+        this.sound.playCabinetOpen();
+        this.sound.playGrab();
+        this.particles.spawnSparks(this.suppliesCloset.x + this.suppliesCloset.width / 2, this.suppliesCloset.y + this.suppliesCloset.height / 2, 40, '#22c55e');
+        this.showTemporaryToast('🪢 HEAVY EXECUTION ROPE EQUIPPED (-30% SPEED)! CIRCLE CORRUPTED SERVER TO EXECUTE IT!', '🪢');
+        this.updateBuffDisplay();
+        this.closeSuppliesModal();
+      });
+      return card;
+    };
+
+    const createMedkitCard = () => {
+      const cost = CONFIG.SUPPLIES?.MEDKIT_COST ?? 300;
+      const isFull = this.player.hp >= this.player.maxHp;
+      const canAfford = this.credits >= cost && !isFull;
+      const card = document.createElement('div');
+      card.className = 'shop-card';
+      card.innerHTML = `
+        <div class="card-icon">🩺</div>
+        <div class="card-info">
+          <div class="card-name">Emergency Trauma Medkit <span style="font-size: 0.68rem; color: #00ff9d;">[FULL HEAL]</span></div>
+          <div class="card-desc">Field medical & chassis repair kit. Instantly restores operator integrity to 100% (${this.player.maxHp}/${this.player.maxHp} HP). Current: ${Math.ceil(this.player.hp)} HP.</div>
+        </div>
+        <button type="button" class="btn-buy" id="btn-buy-medkit" style="background: ${canAfford ? 'linear-gradient(135deg, #059669, #00ff9d)' : '#334155'}; color: ${canAfford ? '#000' : '#94a3b8'}; font-weight: 700; ${canAfford ? '' : 'cursor: not-allowed; opacity: 0.78;'}">
+          ${isFull ? '✓ FULL HEALTH' : `BUY MEDKIT (${cost} ⚡)`}
+        </button>`;
+      card.querySelector('#btn-buy-medkit')?.addEventListener('click', () => {
+        this.buyMedkitFromCloset();
+      });
+      return card;
+    };
+
+    // Active Supplies Closet Gear Grid (Always shows Heavy Rope, Fire Extinguisher, Medkit + Emergency Kinetic Cannon Charges when any boss is active)
     const gearGrid = document.getElementById('supplies-boss-gear-grid');
     if (!gearGrid) return;
     gearGrid.innerHTML = '';
 
     const boss = this.activeBoss || this.bugBoss;
-    if (!boss || !boss.isAlive) {
-      gearGrid.appendChild(createExtinguisherCard());
-      return;
-    }
+    const isBossAlive = Boolean(boss && boss.isAlive);
 
-    if (boss instanceof BugBoss) {
-      const isEquipped = this.activeCable instanceof RestraintRope;
+    // 1. Heavy Rope Card (unified for BugBoss, Boss 4 Phase 3, Corrupted File racks, and general carry)
+    const createHeavyRopeCard = () => {
       const card = document.createElement('div');
       card.className = 'shop-card';
+      const isBoss4 = isBossAlive && boss instanceof CorruptedFileBoss;
+      const isBoss4Locked = isBoss4 && boss.phase !== 'ROPE_WRAP' && !this.racks.some(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE);
+      const isEquipped = (this.activeCable instanceof RestraintRope) || (this.activeCable instanceof RackRestraintRope) || (this.activeCable instanceof ContainmentWire);
+
+      let badge = '[RESTRAINT & EXECUTION]';
+      let desc = 'Heavy braided restraint rope (-30% move speed while carried). Loop around the Bug Boss, CORRUPT_SYS.EXE (Phase 3), or Corrupted File server racks to execute them!';
+      if (isBossAlive && boss instanceof BugBoss) {
+        badge = '[BUG BOSS RESTRAINT]';
+        desc = `Heavy reinforced nylon tether (-30% move speed while carried). Loop around Bug Boss ${boss.maxWraps} times (CW or CCW) to crush its chassis.`;
+      } else if (isBoss4) {
+        badge = `[CORRUPT_SYS.EXE ${boss.phase === 'ROPE_WRAP' ? 'PHASE 3' : 'LOCKED'}]`;
+        desc = boss.phase === 'ROPE_WRAP'
+          ? `Admin permission verified! Retrieve heavy rope (-30% move speed) and wrap around CORRUPT_SYS.EXE ${boss.maxWraps} times to execute it!`
+          : `Complete Phase 1 (10s terminal [E] hold) & Phase 2 (5 Admin PINs) before wrapping CORRUPT_SYS.EXE (Current: ${boss.phase}). Still works on Corrupted File server racks!`;
+      }
+
       card.innerHTML = `
         <div class="card-icon">🪢</div>
         <div class="card-info">
-          <div class="card-name">Braided High-Tensile Restraint Rope <span style="font-size: 0.68rem; color: #f59e0b;">[DEFCON 1 RESTRAINT]</span></div>
-          <div class="card-desc">Heavy reinforced nylon tether. Take out of the closet and loop around Bug Boss ${boss.maxWraps} times (CW or CCW) to crush its chassis.</div>
+          <div class="card-name">Heavy Rope <span style="font-size: 0.68rem; color: #f59e0b;">${badge}</span></div>
+          <div class="card-desc">${desc}</div>
         </div>
-        <button type="button" class="btn-buy" id="btn-retrieve-rope" style="background: ${isEquipped ? '#334155' : 'linear-gradient(135deg, #d97706, #f59e0b)'}; color: #00ff9d; font-weight: 700;">
-          ${isEquipped ? '✓ IN HAND (RE-EQUIP)' : 'FREE RETRIEVE'}
+        <button type="button" class="btn-buy" id="btn-retrieve-rope" style="background: ${isEquipped ? 'linear-gradient(135deg, #059669, #10b981)' : (isBoss4Locked ? '#334155' : 'linear-gradient(135deg, #d97706, #f59e0b)')}; color: ${isBoss4Locked ? '#94a3b8' : '#fff'}; font-weight: 700;">
+          ${isEquipped ? '↩️ RETURN TO CLOSET' : (isBoss4Locked ? '🔒 NEED ADMIN PERMISSION' : 'EQUIP ROPE')}
         </button>`;
-      gearGrid.appendChild(card);
       card.querySelector('#btn-retrieve-rope')?.addEventListener('click', () => {
-        if (this.activeCable) {
-          this.dropActiveCable();
+        if (isEquipped) {
+          this.returnClosetGear();
+          this.closeSuppliesModal();
+          return;
         }
-        this.activeCable = new RestraintRope(this.suppliesCloset, boss);
+        if (isBoss4Locked) {
+          this.sound.playTerminalFail();
+          this.showTemporaryToast('🔒 COMPLETE PHASE 1 (10s TERMINAL HOLD) & PHASE 2 (5 ADMIN PINS) FIRST!', '🔒');
+          return;
+        }
+        if (this.activeCable) this.dropActiveCable(true);
+        if (isBossAlive && (boss instanceof BugBoss || (boss instanceof CorruptedFileBoss && boss.phase === 'ROPE_WRAP'))) {
+          this.activeCable = new RestraintRope(this.suppliesCloset, boss);
+          this.showTemporaryToast(`🪢 HEAVY ROPE EQUIPPED (-30% SPEED)! WRAP ${boss.name} ${boss.maxWraps} TIMES!`, '🪢');
+        } else if (isBossAlive && !(boss instanceof ThermalGolemBoss) && !(boss instanceof GlitchedSpriteBoss) && !(boss instanceof TrojanHorseBoss) && !(boss instanceof CorruptedFileBoss)) {
+          this.activeCable = new ContainmentWire(this.suppliesCloset, boss);
+          this.showTemporaryToast(`👑 ${boss.restraintName || 'HEAVY ROPE'} EQUIPPED (-30% SPEED)!`, '👑');
+        } else {
+          const targetRack = this.racks.find(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE) || null;
+          this.activeCable = new RackRestraintRope(this.suppliesCloset, targetRack);
+          this.showTemporaryToast('🪢 HEAVY ROPE EQUIPPED (-30% SPEED)! CIRCLE A CORRUPTED SERVER TO EXECUTE IT!', '🪢');
+        }
+        this.syncClosetGearSpeedPenalty();
         this.sound.playCabinetOpen();
         this.sound.playGrab();
         this.particles.spawnSparks(this.suppliesCloset.x + this.suppliesCloset.width / 2, this.suppliesCloset.y + this.suppliesCloset.height / 2, 45, '#f59e0b');
-        this.showTemporaryToast('🪢 HEAVY RESTRAINT ROPE RETRIEVED FROM SUPPLIES CLOSET! CIRCLE BUG BOSS TO WRAP IT!', '🪢');
         this.updateObjectiveUI();
         this.updateBossHUD();
+        this.updateBuffDisplay();
         this.closeSuppliesModal();
       });
-    } else if (boss instanceof ThermalGolemBoss) {
-      gearGrid.appendChild(createExtinguisherCard());
-    } else if (boss instanceof GlitchedSpriteBoss) {
+      return card;
+    };
+
+    // 2. Emergency Kinetic Cannon Charges Card (shown whenever ANY boss is active!)
+    const createEmergencyCannonCard = () => {
       const card = document.createElement('div');
       card.className = 'shop-card';
       const isCooling = (this.emergencyCannonCooldown || 0) > 0;
       const secs = Math.ceil(this.emergencyCannonCooldown || 0);
+      const bossHint = (boss instanceof GlitchedSpriteBoss)
+        ? `Arm with [F] and ram into the Glitched Sprite! (${boss.hitsTaken}/${boss.hitsRequired} hits landed)`
+        : `Arm with [F] and ram into ${boss.name || 'the Boss'} to STUN it for 5 seconds!`;
       card.innerHTML = `
         <div class="card-icon">🎯</div>
         <div class="card-info">
-          <div class="card-name">Emergency Kinetic Cannon Ammo <span style="font-size: 0.68rem; color: #00f3ff;">[DEFCON 1 EMERGENCY]</span></div>
-          <div class="card-desc">High-density kinetic propulsion charge from emergency reserve. Dispenser cycle: 1 charge every 30s. Arm with [F] and ram into the Glitched Sprite! (${boss.hitsTaken}/${boss.hitsRequired} hits landed)</div>
+          <div class="card-name">Emergency Kinetic Cannon Charge <span style="font-size: 0.68rem; color: #00f3ff;">[BOSS EMERGENCY RESERVE]</span></div>
+          <div class="card-desc">High-density kinetic propulsion charge from emergency reserve (1 charge every 30s). ${bossHint}</div>
         </div>
         <button type="button" class="btn-buy" id="btn-retrieve-cannon" style="background: ${isCooling ? '#334155' : 'linear-gradient(135deg, #0284c7, #00f3ff)'}; color: ${isCooling ? '#94a3b8' : '#000'}; font-weight: 700; ${isCooling ? 'cursor: not-allowed; opacity: 0.8;' : ''}">
           ${isCooling ? `⏳ RECHARGING (${secs}s)` : 'FREE RETRIEVE (+1 CHARGE)'}
         </button>`;
-      gearGrid.appendChild(card);
       card.querySelector('#btn-retrieve-cannon')?.addEventListener('click', () => {
         if (this.emergencyCannonCooldown > 0) {
           const s = Math.ceil(this.emergencyCannonCooldown);
@@ -6607,25 +8307,51 @@ class Game {
         this.updateSuppliesModalUI();
         this.updateBossHUD();
       });
-    } else {
-      // Wave 4+ Endless Bosses
-      const card = document.createElement('div');
-      card.className = 'shop-card';
-      card.innerHTML = `
-        <div class="card-icon">👑</div>
-        <div class="card-info">
-          <div class="card-name">${boss.restraintName} <span style="font-size: 0.68rem; color: #00ff9d;">[APEX TETHER]</span></div>
-          <div class="card-desc">Reinforced restraint tool for higher-tier boss variants.</div>
-        </div>
-        <button type="button" class="btn-buy" style="background: linear-gradient(135deg, #0284c7, #00f3ff); color: #000; font-weight: 700;">
-          EQUIPPED
-        </button>`;
-      gearGrid.appendChild(card);
-    }
+      return card;
+    };
 
-    // Always offer Fire Extinguisher if any rack is currently burning
-    if (!(boss instanceof ThermalGolemBoss) && this.racks.some(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT)) {
-      gearGrid.appendChild(createExtinguisherCard());
+    // Always render the 3 core closet boxes: Heavy Rope, Fire Extinguisher, Medkit
+    gearGrid.appendChild(createHeavyRopeCard());
+    gearGrid.appendChild(createExtinguisherCard());
+    gearGrid.appendChild(createMedkitCard());
+
+    // Whenever ANY boss is out, also show Emergency Kinetic Cannon Charges!
+    if (isBossAlive) {
+      gearGrid.appendChild(createEmergencyCannonCard());
+
+      // Plus Tactical Firewall Emitter when Trojan Horse Boss is active
+      if (boss instanceof TrojanHorseBoss) {
+        const card = document.createElement('div');
+        card.className = 'shop-card';
+        const isCooling = (this.firewallCooldown || 0) > 0;
+        const secs = Math.ceil(this.firewallCooldown || 0);
+        card.innerHTML = `
+          <div class="card-icon">🔥</div>
+          <div class="card-info">
+            <div class="card-name">Tactical Firewall Emitter <span style="font-size: 0.68rem; color: #ef4444;">[DEFCON 1 COUNTER-CHARGE]</span></div>
+            <div class="card-desc">Press [R] to freeze time and place a literal wall of fire (ignites any racks it touches!). Block the Trojan Horse's charge 3 times to incinerate it! (${boss.hitsTaken}/${boss.hitsRequired} blocks)</div>
+          </div>
+          <button type="button" class="btn-buy" id="btn-retrieve-firewall" style="background: ${isCooling ? '#334155' : 'linear-gradient(135deg, #dc2626, #ff5500)'}; color: ${isCooling ? '#94a3b8' : '#fff'}; font-weight: 700; ${isCooling ? 'cursor: not-allowed; opacity: 0.8;' : ''}">
+            ${isCooling ? `⏳ RECHARGING (${secs}s)` : `FREE RETRIEVE (+1 FIREWALL)`}
+          </button>`;
+        gearGrid.appendChild(card);
+        card.querySelector('#btn-retrieve-firewall')?.addEventListener('click', () => {
+          if ((this.firewallCooldown || 0) > 0) {
+            this.sound.playTerminalFail();
+            this.showTemporaryToast(`⏳ FIREWALL DISPENSER RECHARGING: ${Math.ceil(this.firewallCooldown)}s REMAINING!`, '⏳');
+            return;
+          }
+          this.firewallCharges = Math.min(2, (this.firewallCharges || 0) + 1);
+          this.firewallCooldown = CONFIG.SUPPLIES?.FIREWALL_COOLDOWN ?? 8.0;
+          this.sound.playCabinetOpen();
+          this.sound.playFirewallDeploy();
+          this.particles.spawnSparks(this.suppliesCloset.x + this.suppliesCloset.width / 2, this.suppliesCloset.y + this.suppliesCloset.height / 2, 45, '#ff5500');
+          this.showTemporaryToast(`🔥 FIREWALL CHARGE EQUIPPED (${this.firewallCharges} ARMED)! PRESS [R] TO FREEZE TIME & PLACE WALL!`, '🔥');
+          this.updateBuffDisplay();
+          this.updateBossHUD();
+          this.closeSuppliesModal();
+        });
+      }
     }
   }
 
@@ -6713,6 +8439,25 @@ class Game {
       }
     }
 
+    const maxReach = 5 + (this.powerupMaxLimitBonus || 0);
+    const reachCost = 150 + (this.reachExtenderPurchases || 0) * 50;
+    const btnReach = document.getElementById('btn-buy-reach_extender');
+    if (btnReach) {
+      btnReach.dataset.cost = reachCost;
+      if ((this.reachExtenderPurchases || 0) >= maxReach) {
+        btnReach.textContent = `MAXED OUT (${this.reachExtenderPurchases}/${maxReach})`;
+        btnReach.disabled = true;
+      } else {
+        btnReach.textContent = `${reachCost} ⚡ BUY (${this.reachExtenderPurchases || 0}/${maxReach})`;
+        btnReach.disabled = this.credits < reachCost;
+      }
+    }
+    const descReach = document.getElementById('shop-desc-reach_extender');
+    if (descReach) {
+      const totalReach = 95 + (this.player.permanentReachBonus || 0);
+      descReach.textContent = `Permanently extends wire pickup & PIN scan reach by +25 px per purchase (Purchased: ${this.reachExtenderPurchases || 0}/${maxReach} | Reach: ${totalReach}px)`;
+    }
+
     const btnReplacement = document.getElementById('btn-buy-replacement_chassis');
     if (btnReplacement) {
       btnReplacement.dataset.cost = replacementCost;
@@ -6724,7 +8469,7 @@ class Game {
     document.querySelectorAll('.btn-buy[data-item]').forEach(btn => {
       const item = btn.dataset.item;
       const cost = parseInt(btn.dataset.cost, 10);
-      if (item === 'energy_drink' || item === 'magnet' || item === 'cannon' || item === 'replacement_chassis') return;
+      if (item === 'energy_drink' || item === 'magnet' || item === 'cannon' || item === 'reach_extender' || item === 'replacement_chassis') return;
 
       const card = btn.closest('.shop-card');
 
@@ -6820,6 +8565,34 @@ class Game {
       const topSpeed = (CONFIG.SPEED ?? 650) + this.player.permanentSpeedBonus;
       const nextCost = 150 + this.energyDrinkPurchases * 50;
       this.showTemporaryToast(`🥤 ENERGY DRINK CONSUMED! (${this.energyDrinkPurchases}/${maxEnergy}) TOP SPEED: ${topSpeed} px/s`);
+      this.calculateSynergies();
+      this.updateShopButtons();
+      this.updateCreditsUI();
+      this.updateBuffDisplay();
+      return;
+    }
+
+    if (itemType === 'reach_extender') {
+      const maxReach = 5 + (this.powerupMaxLimitBonus || 0);
+      if ((this.reachExtenderPurchases || 0) >= maxReach) {
+        this.sound.playTerminalFail?.();
+        this.showTemporaryToast(`⚠️ TELESCOPIC REACH ARM AT MAX CAPACITY (${maxReach}/${maxReach}) — EXPAND CAP VIA BOSS APEX REWARD!`);
+        return;
+      }
+      const actualCost = 150 + (this.reachExtenderPurchases || 0) * 50;
+      if (this.credits < actualCost) {
+        this.sound.playTerminalFail?.();
+        this.showTemporaryToast(`❌ INSUFFICIENT FUNDS (NEED ${actualCost} ⚡, CURRENT: ${this.credits} ⚡)`);
+        return;
+      }
+      this.addCredits(-actualCost);
+      this.reachExtenderPurchases = (this.reachExtenderPurchases || 0) + 1;
+      this.player.permanentReachBonus = (this.player.permanentReachBonus || 0) + 25;
+      this.sound.playBuy();
+      this.sound.playPowerup();
+      this.particles.spawnSparks(this.player.x, this.player.y, 30, '#00ff9d');
+      const totalReach = 95 + this.player.permanentReachBonus;
+      this.showTemporaryToast(`🦾 TELESCOPIC REACH ARM UPGRADED! (${this.reachExtenderPurchases}/${maxReach}) WIRE & SCAN REACH: ${totalReach}px (+${this.player.permanentReachBonus}px)`, '🦾');
       this.calculateSynergies();
       this.updateShopButtons();
       this.updateCreditsUI();
@@ -7138,14 +8911,63 @@ class Game {
       this.activeBuffsContainer.appendChild(cBadge);
     }
 
-    // Fire Extinguisher Pressure Badge
+    // Fire Extinguisher Pressure & Heavy Closet Gear Slowdown Badge
     if (this.hasFireExtinguisher || this.hasCryoCanister) {
       const fBadge = document.createElement('div');
       fBadge.className = 'buff-badge';
       fBadge.style.color = '#ff5500';
       fBadge.style.borderColor = 'rgba(255, 85, 0, 0.4)';
-      fBadge.innerHTML = `🧯 EXTINGUISHER: ${Math.round(this.extinguisherPressure ?? 100)}%`;
+      fBadge.innerHTML = `🧯 EXTINGUISHER: ${Math.round(this.extinguisherPressure ?? 100)}% [-30% SPD | Q: STOW]`;
       this.activeBuffsContainer.appendChild(fBadge);
+    } else if (this.activeCable instanceof RestraintRope) {
+      const rBadge = document.createElement('div');
+      rBadge.className = 'buff-badge';
+      rBadge.style.color = '#f59e0b';
+      rBadge.style.borderColor = 'rgba(245, 158, 11, 0.45)';
+      rBadge.innerHTML = `🪢 HEAVY ROPE [-30% SPD | Q: DROP]`;
+      this.activeBuffsContainer.appendChild(rBadge);
+    } else if (this.hasClosetGearEquipped()) {
+      const gBadge = document.createElement('div');
+      gBadge.className = 'buff-badge';
+      gBadge.style.color = '#f59e0b';
+      gBadge.style.borderColor = 'rgba(245, 158, 11, 0.4)';
+      gBadge.innerHTML = `🏋️ HEAVY CLOSET GEAR [-30% SPD]`;
+      this.activeBuffsContainer.appendChild(gBadge);
+    }
+
+    // Tactical Firewall Charges Badge
+    if ((this.firewallCharges || 0) > 0 || (this.firewallCooldown || 0) > 0) {
+      const fwBadge = document.createElement('div');
+      fwBadge.className = 'buff-badge';
+      fwBadge.style.color = '#ef4444';
+      fwBadge.style.borderColor = 'rgba(239, 68, 68, 0.5)';
+      if ((this.firewallCharges || 0) > 0) {
+        fwBadge.innerHTML = `🔥 FIREWALL: ${this.firewallCharges} [PRESS R]`;
+      } else {
+        fwBadge.innerHTML = `🔥 FIREWALL RECHARGING: ${Math.ceil(this.firewallCooldown)}s`;
+      }
+      this.activeBuffsContainer.appendChild(fwBadge);
+    }
+
+    // Tri-Link Multi-Scanner & Reel Badge
+    if (this.player.hasTriLink) {
+      const tlBadge = document.createElement('div');
+      tlBadge.className = 'buff-badge';
+      tlBadge.style.color = '#c084fc';
+      tlBadge.style.borderColor = 'rgba(192, 132, 252, 0.45)';
+      const cableCount = typeof this.getAllActiveCables === 'function' ? this.getAllActiveCables().length : (this.activeCable ? 1 : 0);
+      tlBadge.innerHTML = cableCount > 0 ? `🔗 TRI-LINK: 3x SCAN | WIRES ${cableCount}/3` : `🔗 TRI-LINK: 3x SCAN / 3x WIRES`;
+      this.activeBuffsContainer.appendChild(tlBadge);
+    }
+
+    // Sentry Multi-Scan Queue Badge
+    if (this.player.hasPatchDrone && Array.isArray(this.scannedPins) && this.scannedPins.length > 0) {
+      const sBadge = document.createElement('div');
+      sBadge.className = 'buff-badge';
+      sBadge.style.color = '#00ff9d';
+      sBadge.style.borderColor = 'rgba(0, 255, 157, 0.45)';
+      sBadge.innerHTML = `🛸 SENTRY BUFFER: ${this.scannedPins.length} PIN${this.scannedPins.length > 1 ? 'S' : ''} READY`;
+      this.activeBuffsContainer.appendChild(sBadge);
     }
 
     // Unique Quantum Teleporter Item Badge
@@ -7527,16 +9349,14 @@ class Game {
   startInteractiveTutorial() {
     this.sound.init();
     if (this.isPaused) this.togglePause();
-    if (this.isTerminalOpen) this.closeTerminal();
-    if (this.isShopOpen) this.closeShop();
+    this.resetRunState();
     if (this.isTutorialOpen) this.closeTutorial();
     if (this.isScenarioModalOpen) {
       this.isScenarioModalOpen = false;
       this.scenarioModal?.classList.add('hidden');
     }
-    if (this.statsModal && !this.statsModal.classList.contains('hidden')) {
-      this.closeStats();
-    }
+    this.gameOverModal?.classList.add('hidden');
+    this.isGameOver = false;
     if (this.interactiveTutorial) {
       this.interactiveTutorial.start();
     }
@@ -8124,21 +9944,183 @@ class Game {
     }
   }
 
-  startGame(scenarioId) {
+  resetRunState({ preserveMap = false, preserveGameOver = false } = {}) {
+    // Delete active boss entities & any boss projectiles / shockwaves
+    for (const b of [this.activeBoss, this.bugBoss]) {
+      if (b) {
+        b.isAlive = false;
+        if (Array.isArray(b.projectiles)) b.projectiles.length = 0;
+        if (Array.isArray(b.shockwaves)) b.shockwaves.length = 0;
+        if (Array.isArray(b.glitchPulses)) b.glitchPulses.length = 0;
+      }
+    }
+    this.activeBoss = null;
+    this.bugBoss = null;
+    this.bossSpawned = false;
+    this.bossDefeatedOnce = false;
+    this.currentBossWave = 0;
+    this.smallBugs = [];
+    this.activeServerBug = null;
+    if (this.bossHostRack) {
+      this.bossHostRack.isBossHost = false;
+      this.bossHostRack = null;
+    }
+    this.bossHudBanner?.classList.add('hidden');
+
+    // Delete all powerups, companions, deployed gadgets, supplies & shop upgrades
+    this.patchDrone = null;
+    this.hasPatchDrone = false;
+    this.hasTeleporterItem = false;
+    this.teleporterNodes = [];
+    this.teleporterKitsOwned = 0;
+    this.teleportCooldown = 0;
+    this.hasPortableTerminal = false;
+    this.portableTerminal = null;
+    this.portableTerminals = [];
+    this.portableTerminalsLimit = 0;
+    this.hasFireExtinguisher = false;
+    this.hasCryoCanister = false;
+    this.isCryoSpraying = false;
+    this.isExtinguisherSpraying = false;
+    this.extinguisherPressure = 100;
+    this.maxExtinguisherPressure = 100;
+    this.emfPylonsRemaining = 0;
+    this.deployedPylons = [];
+    this.scramLimpetsRemaining = 0;
+    this.hasQuarantineBarrier = false;
+    this.adrenalineTimer = 0;
+
+    this.credits = 100;
+    this.energyDrinkPurchases = 0;
+    this.magnetPurchases = 0;
+    this.reachExtenderPurchases = 0;
+    this.powerupMaxLimitBonus = 0;
+    this.shopClearanceLevel = 0;
+    this.hasYieldBonds = false;
+    this.yieldDividendTimer = 0;
+    this.activeBuffs = { nitro: 0, grip: 0 };
+    this.activeSynergies = { drift: 0, combat: 0, netops: 0 };
+    this.cannonCharges = 1;
+    this.cannonCooldown = 0;
+    this.cannonLaunchDistance = 0;
+    this.emergencyCannonCooldown = 0;
+    this.isCannonAiming = false;
+    this.cannonPuckTimer = 0;
+
+    // Clear active cables, memos, incident timers, holds, firewalls, and open run modals
+    this.activeCable = null;
+    this.extraCables = [];
+    this.connectedCables = [];
+    this.activeCodeMemo = null;
+    this.scannedPins = [];
+    if (this.memoCodeVal) this.memoCodeVal.textContent = '--';
+    this.unlockedErrors = new Set();
+    this.incidentTimer = 0;
+    this.dividendTimer = 0;
+    this.gameTime = 0;
+
+    this.sound?.stopRebootCharge?.();
+    this.rebootingRack = null;
+    this.rebootHoldTime = 0;
+    this.upgradingRack = null;
+    this.upgradeHoldTime = 0;
+    this.terminalPowerTargetRack = null;
+    this.terminalPowerHoldTime = 0;
+    this.terminalHoldMode = null;
+    this.terminalHoldTime = 0;
+    this.terminalHoldStation = null;
+    this.terminalBatchRebootRacks = [];
+    this.firewallCharges = 0;
+    this.firewallCooldown = 0;
+    this.isFirewallAiming = false;
+    this.activeFirewalls = [];
+    this.shakingRack = null;
+    this.shakeHoldTime = 0;
+    this.disinfectingRack = null;
+    this.disinfectHoldTime = 0;
+    this.coolingRack = null;
+    this.coolantHoldTime = 0;
+    this.wormRack = null;
+    this.wormHoldTime = 0;
+    this.extinguishingRack = null;
+    this.extinguishHoldTime = 0;
+    this.isMouseDown = false;
+    this.keys = {};
+
+    this.currentBossRewardChoices = [];
+    this.isBossRewardOpen = false;
+    this.bossRewardModal?.classList.add('hidden');
+    this.isSuppliesModalOpen = false;
+    this.suppliesModal?.classList.add('hidden');
+    this.isShopOpen = false;
+    this.shopModal?.classList.add('hidden');
+    this.isTerminalOpen = false;
+    this.terminalModal?.classList.add('hidden');
+    this.isStatsOpen = false;
+    this.statsModal?.classList.add('hidden');
+
+    if (this.player) {
+      if (typeof this.player.reset === 'function') {
+        this.player.reset();
+      }
+      if (preserveGameOver) {
+        this.player.hp = 0;
+      }
+    }
+
+    if (!preserveMap && this.particles) {
+      this.particles.particles = [];
+    }
+    if (!preserveMap && Array.isArray(this.racks)) {
+      for (const rack of this.racks) {
+        rack.isDestroyed = false;
+        rack.isFailing = false;
+        rack.isUpgraded = false;
+        rack.uptime = 100;
+        rack.failDuration = 0;
+        rack.isShutdown = false;
+        rack.isVirusInfected = false;
+        rack.isTargetDestination = false;
+        rack.isBossHost = false;
+        rack.error = null;
+      }
+    }
+
+    this.calculateSynergies?.();
+    this.updatePlayerHealthUI?.();
+    this.updateCreditsUI?.();
+    this.updateBuffDisplay?.();
+    this.updateShopButtons?.();
+    this.updateObjectiveUI?.();
+  }
+
+  startGame(scenarioId, skipTutorial = false) {
     // Apply scenario if provided
     if (scenarioId) {
       this.activeScenarioId = scenarioId;
     }
 
+    // First level ('beginner') starts with the interactive tutorial (with Skip Tutorial button)
+    if (this.activeScenarioId === 'beginner' && !skipTutorial && !this.isTutorialMode && this.interactiveTutorial) {
+      this.startInteractiveTutorial();
+      return;
+    }
+
     this.gameState = 'PLAYING';
+    this.isRunning = true;
     this.isPaused = false;
     this.isTutorialOpen = false;
     this.isScenarioModalOpen = false;
+    this.isGameOver = false;
     this.scenarioModal?.classList.add('hidden');
     this.tutorialModal?.classList.add('hidden');
     this.pauseModal?.classList.add('hidden');
+    this.gameOverModal?.classList.add('hidden');
     this.mainMenuOverlay?.classList.add('hidden');
     this.hudOverlay?.classList.remove('hidden');
+
+    // Wipe any leftover bosses, powerups, upgrades, cables, and state from any previous run
+    this.resetRunState();
 
     // Rebuild warehouse for this scenario
     this.initWarehouseMap(this.activeScenarioId);
@@ -8155,43 +10137,6 @@ class Game {
     this.camera.y = this.player.y;
     this.camera.targetX = this.player.x;
     this.camera.targetY = this.player.y;
-
-    // Reset player health and boss state
-    this.player.hp = 100;
-    this.player.invulnerableTimer = 0;
-    this.updatePlayerHealthUI();
-    this.bugBoss = null;
-    this.bossSpawned = false;
-    this.smallBugs = [];
-    this.isGameOver = false;
-    this.gameTime = 0;
-    this.currentBossWave = 0;
-    if (this.bossHostRack) {
-      this.bossHostRack.isBossHost = false;
-      this.bossHostRack = null;
-    }
-    this.bossHudBanner?.classList.add('hidden');
-    this.hasTeleporterItem = false;
-    this.teleporterNodes = [];
-    this.teleportCooldown = 0;
-    this.hasFireExtinguisher = false;
-    this.hasCryoCanister = false;
-    this.extinguishingRack = null;
-    this.extinguishHoldTime = 0;
-    this.unlockedErrors = new Set();
-    this.updateBuffDisplay();
-
-    // Reset all racks to fully operational
-    for (const rack of this.racks) {
-      rack.isDestroyed = false;
-      rack.isFailing = false;
-      rack.uptime = 100;
-      rack.failDuration = 0;
-      rack.isShutdown = false;
-      rack.isVirusInfected = false;
-      rack.isTargetDestination = false;
-      rack.error = null;
-    }
 
     this.resizeCanvas();
     this.sound.init();
@@ -8262,8 +10207,6 @@ class Game {
     this.isPaused = false;
     this.isGameOver = false;
     this.isTutorialOpen = false;
-    this.isShopOpen = false;
-    this.isTerminalOpen = false;
     this.isScenarioModalOpen = false;
     this.scenarioModal?.classList.add('hidden');
     this.gameOverModal?.classList.add('hidden');
@@ -8271,25 +10214,13 @@ class Game {
     this.leaderboardModal?.classList.add('hidden');
     this.resumeCountdownOverlay?.classList.add('hidden');
     if (this.isCannonAiming) this.cancelCannonAim();
-    if (this.rebootingRack) {
-      this.sound.stopRebootCharge();
-      this.rebootingRack = null;
-      this.rebootHoldTime = 0;
+    if (this.isFirewallAiming) this.cancelFirewallAim();
+    if (this.interactiveTutorial?.isActive) {
+      this.interactiveTutorial.stop();
     }
-    this.bugBoss = null;
-    this.bossSpawned = false;
-    this.smallBugs = [];
-    if (this.bossHostRack) {
-      this.bossHostRack.isBossHost = false;
-      this.bossHostRack = null;
-    }
-    this.bossHudBanner?.classList.add('hidden');
-    this.player.hp = 100;
-    this.updatePlayerHealthUI();
+    this.resetRunState();
 
     this.tutorialModal?.classList.add('hidden');
-    this.shopModal?.classList.add('hidden');
-    this.terminalModal?.classList.add('hidden');
     this.pauseModal?.classList.add('hidden');
     this.hudOverlay?.classList.add('hidden');
     this.mainMenuOverlay?.classList.remove('hidden');
@@ -8321,6 +10252,7 @@ class Game {
         uptime: r.uptime,
         isFailing: r.isFailing,
         isDestroyed: r.isDestroyed,
+        isUpgraded: Boolean(r.isUpgraded),
         failDuration: r.failDuration,
         isShutdown: Boolean(r.isShutdown),
         isVirusInfected: Boolean(r.isVirusInfected),
@@ -8368,6 +10300,7 @@ class Game {
         maxHp: this.player.maxHp,
         permanentSpeedBonus: this.player.permanentSpeedBonus || 0,
         permanentFrictionBonus: this.player.permanentFrictionBonus || 0,
+        permanentReachBonus: this.player.permanentReachBonus || 0,
         hasNitrous: Boolean(this.player.hasNitrous),
         nitrousTimer: this.player.nitrousTimer || 0,
         nitrousCooldown: this.player.nitrousCooldown || 0,
@@ -8383,6 +10316,7 @@ class Game {
         hasCryoShield: Boolean(this.player.hasCryoShield),
         cryoShieldCooldown: this.player.cryoShieldCooldown || 0,
         hasPatchDrone: Boolean(this.player.hasPatchDrone),
+        hasTriLink: Boolean(this.player.hasTriLink),
         hasNanotechHub: Boolean(this.player.hasNanotechHub),
         adrenalineTimer: this.player.adrenalineTimer || 0,
         defibrillatorCharges: this.player.defibrillatorCharges || 0
@@ -8390,6 +10324,7 @@ class Game {
       upgrades: {
         energyDrinkPurchases: this.energyDrinkPurchases || 0,
         magnetPurchases: this.magnetPurchases || 0,
+        reachExtenderPurchases: this.reachExtenderPurchases || 0,
         cannonCharges: this.cannonCharges || 0,
         cannonCooldown: this.cannonCooldown || 0,
         emergencyCannonCooldown: this.emergencyCannonCooldown || 0,
@@ -8414,6 +10349,9 @@ class Game {
         hasYieldBonds: Boolean(this.hasYieldBonds),
         hasFireExtinguisher: Boolean(this.hasFireExtinguisher),
         hasCryoCanister: Boolean(this.hasCryoCanister),
+        firewallCharges: this.firewallCharges || 0,
+        firewallCooldown: this.firewallCooldown || 0,
+        scannedPins: Array.isArray(this.scannedPins) ? this.scannedPins.slice() : [],
         hasQuarantineBarrier: Boolean(this.hasQuarantineBarrier),
         emfPylonsRemaining: this.emfPylonsRemaining || 0,
         deployedPylons: (this.deployedPylons || []).map(p => ({
@@ -8550,6 +10488,7 @@ class Game {
       if (p.hasCryoShield) items.push('🛡️ Cryo Deflector Shield');
       if (p.hasPhaseDash) items.push('⚡ Phase Dash Module');
       if (p.hasPatchDrone) items.push('🛸 Sentry Patch Drone');
+      if (p.hasTriLink) items.push('🔗 Tri-Link Multi-Scanner');
       if (p.hasNanotechHub) items.push('🔬 Nanotech Repair Hub');
       if (p.defibrillatorCharges) items.push(`💉 Defibrillator x${p.defibrillatorCharges}`);
       if (u.cannonCharges > 1) items.push(`🎯 Kinetic Cannon x${u.cannonCharges}`);
@@ -8583,6 +10522,7 @@ class Game {
     this.closeRunPreviewModal();
 
     this.gameState = 'PLAYING';
+    this.isRunning = true;
     this.isPaused = false;
     this.isGameOver = false;
     this.isTerminalOpen = false;
@@ -8626,6 +10566,7 @@ class Game {
     this.player.maxHp = pData.maxHp ?? 100;
     this.player.permanentSpeedBonus = pData.permanentSpeedBonus ?? 0;
     this.player.permanentFrictionBonus = pData.permanentFrictionBonus ?? 0;
+    this.player.permanentReachBonus = pData.permanentReachBonus ?? 0;
     this.player.hasNitrous = Boolean(pData.hasNitrous);
     this.player.nitrousTimer = pData.nitrousTimer ?? 0;
     this.player.nitrousCooldown = pData.nitrousCooldown ?? 0;
@@ -8644,8 +10585,9 @@ class Game {
     this.player.adrenalineTimer = pData.adrenalineTimer ?? 0;
     this.player.defibrillatorCharges = pData.defibrillatorCharges ?? 0;
 
-    // Restore Patch Drone Entity
+    // Restore Patch Drone & Tri-Link
     this.player.hasPatchDrone = Boolean(pData.hasPatchDrone);
+    this.player.hasTriLink = Boolean(pData.hasTriLink);
     if (this.player.hasPatchDrone) {
       this.patchDrone = new PatchDroneEntity(this.player);
     } else {
@@ -8656,6 +10598,7 @@ class Game {
     const uData = data.upgrades || {};
     this.energyDrinkPurchases = uData.energyDrinkPurchases ?? 0;
     this.magnetPurchases = 0; // Magnet deprecated
+    this.reachExtenderPurchases = uData.reachExtenderPurchases ?? 0;
     this.cannonCharges = uData.cannonCharges ?? 1;
     this.emergencyCannonCooldown = uData.emergencyCannonCooldown ?? 0;
     this.cannonPuckTimer = uData.cannonPuckTimer ?? 0;
@@ -8665,6 +10608,16 @@ class Game {
     this.hasPortableTerminal = Boolean(uData.hasPortableTerminal);
     this.hasFireExtinguisher = Boolean(uData.hasFireExtinguisher);
     this.hasCryoCanister = Boolean(uData.hasCryoCanister || uData.hasFireExtinguisher);
+    this.firewallCharges = uData.firewallCharges ?? 0;
+    this.firewallCooldown = uData.firewallCooldown ?? 0;
+    this.scannedPins = Array.isArray(uData.scannedPins) ? uData.scannedPins.slice() : [];
+    this.extraCables = [];
+    this.activeFirewalls = [];
+    this.isFirewallAiming = false;
+    this.terminalHoldMode = null;
+    this.terminalHoldTime = 0;
+    this.terminalHoldStation = null;
+    this.terminalBatchRebootRacks = [];
     this.hasQuarantineBarrier = Boolean(uData.hasQuarantineBarrier);
     this.shopClearanceLevel = uData.shopClearanceLevel ?? 0;
     this.powerupMaxLimitBonus = uData.powerupMaxLimitBonus ?? 0;
@@ -8744,6 +10697,7 @@ class Game {
           rack.uptime = rState.uptime ?? 100;
           rack.isFailing = Boolean(rState.isFailing);
           rack.isDestroyed = Boolean(rState.isDestroyed);
+          rack.isUpgraded = Boolean(rState.isUpgraded);
           rack.failDuration = rState.failDuration ?? 0;
           rack.isShutdown = Boolean(rState.isShutdown);
           rack.isVirusInfected = Boolean(rState.isVirusInfected);
@@ -8892,6 +10846,12 @@ class Game {
       this.goRecord.textContent = isNewRecord ? '⭐ NEW RECORD SAVED!' : 'SHIFT LOGGED';
       this.goRecord.style.color = isNewRecord ? '#ffb800' : '#a855f7';
     }
+
+    // Completely delete all active bosses, powerups, upgrades, companions, and gadgets on death
+    if (this.interactiveTutorial?.isActive) {
+      this.interactiveTutorial.stop();
+    }
+    this.resetRunState({ preserveMap: true, preserveGameOver: true });
 
     this.gameOverModal?.classList.remove('hidden');
     this.sound.playAlarm();
@@ -9275,6 +11235,177 @@ class Game {
     ctx.restore();
   }
 
+  // ==========================================================================
+  // Tactical Firewall Bullet-Time Placement System (Boss 5 Counter-Charge)
+  // ==========================================================================
+  armFirewall() {
+    if ((this.firewallCharges || 0) <= 0) {
+      this.sound?.playTerminalFail?.();
+      const cd = Math.ceil(this.firewallCooldown || 0);
+      this.showTemporaryToast(
+        cd > 0
+          ? `⏳ NO FIREWALL CHARGES — SUPPLIES CLOSET RECHARGING (${cd}s)`
+          : `🔥 NO FIREWALL CHARGES — RETRIEVE AT SOUTH SUPPLIES CLOSET!`,
+        '🔥'
+      );
+      return false;
+    }
+    if (this.isShopOpen) this.closeShop();
+    if (this.isTerminalOpen) this.closeTerminal();
+    if (this.isCannonAiming) this.cancelCannonAim();
+    this.isFirewallAiming = true;
+    this.firewallManualAngleOffset = 0;
+    this.updateFirewallAimFromCursor();
+    this.sound?.playTimeFreeze?.();
+    this.showTemporaryToast('🔥 FIREWALL ARMED [TIME FROZEN] // POSITION WITH MOUSE, [Q/E] ROTATE, CLICK OR [SPACE] TO PLACE!', '🔥');
+    this.updateBuffDisplay();
+    return true;
+  }
+
+  cancelFirewallAim() {
+    if (!this.isFirewallAiming) return;
+    this.isFirewallAiming = false;
+    this.sound?.playKey?.();
+    this.showTemporaryToast('🔥 FIREWALL PLACEMENT CANCELLED (CHARGE PRESERVED)', '🔥');
+    this.updateBuffDisplay();
+  }
+
+  updateFirewallAimFromCursor() {
+    const wm = this.camera.toWorld(this.mouseScreenX, this.mouseScreenY);
+    const dx = wm.x - this.player.x;
+    const dy = wm.y - this.player.y;
+    const dist = Math.hypot(dx, dy);
+    const maxRange = CONFIG.SUPPLIES?.FIREWALL_MAX_RANGE ?? 340;
+    if (dist > maxRange && dist > 0.001) {
+      this.firewallAimX = this.player.x + (dx / dist) * maxRange;
+      this.firewallAimY = this.player.y + (dy / dist) * maxRange;
+    } else if (dist < 42) {
+      // Default slightly in front of player facing angle
+      const baseA = this.player.angle || 0;
+      this.firewallAimX = this.player.x + Math.cos(baseA) * 90;
+      this.firewallAimY = this.player.y + Math.sin(baseA) * 90;
+    } else {
+      this.firewallAimX = wm.x;
+      this.firewallAimY = wm.y;
+    }
+    // Orient wall perpendicular to the player -> placement vector + manual rotation offset
+    const toWallAngle = Math.atan2(this.firewallAimY - this.player.y, this.firewallAimX - this.player.x);
+    this.firewallAimAngle = toWallAngle + Math.PI / 2 + (this.firewallManualAngleOffset || 0);
+  }
+
+  deployFirewall(customX = null, customY = null, customAngle = null) {
+    if (!this.isFirewallAiming && customX === null) return null;
+    if ((this.firewallCharges || 0) <= 0) return null;
+
+    this.isFirewallAiming = false;
+    this.firewallCharges--;
+
+    const x = customX !== null ? customX : this.firewallAimX;
+    const y = customY !== null ? customY : this.firewallAimY;
+    const angle = customAngle !== null ? customAngle : this.firewallAimAngle;
+
+    const barrier = new FirewallBarrier(x, y, angle);
+    this.activeFirewalls.push(barrier);
+    barrier.igniteTouchingRacks(this.racks, this);
+
+    this.sound?.playFirewallDeploy?.();
+    this.camera?.shake(14, 0.35);
+    this.particles?.spawnSparks(x, y, 40, '#ff5500');
+    this.particles?.spawnSparks(x, y, 25, '#fbbf24');
+    this.showTemporaryToast('🔥 WALL OF FIRE DEPLOYED! INTERCEPT THE TROJAN HORSE CHARGE!', '🔥');
+    this.updateBuffDisplay();
+    this.updateBossHUD();
+    return barrier;
+  }
+
+  renderFirewallAimingUI(ctx, cam) {
+    // 1. Fiery Bullet-Time Freeze Vignette
+    const vignette = ctx.createRadialGradient(
+      this.viewportWidth / 2, this.viewportHeight / 2, this.viewportWidth * 0.15,
+      this.viewportWidth / 2, this.viewportHeight / 2, this.viewportWidth * 0.75
+    );
+    vignette.addColorStop(0, 'rgba(255, 85, 0, 0.06)');
+    vignette.addColorStop(0.7, 'rgba(24, 8, 4, 0.62)');
+    vignette.addColorStop(1, 'rgba(12, 4, 2, 0.88)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, this.viewportWidth, this.viewportHeight);
+
+    // 2. Placement Range Ring around Player
+    const pScreen = cam.toScreen(this.player.x, this.player.y);
+    const maxRange = CONFIG.SUPPLIES?.FIREWALL_MAX_RANGE ?? 340;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(pScreen.x, pScreen.y, maxRange, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 85, 0, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([8, 8]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 3. Preview Barrier & Highlight Any Server Racks That Will Catch Fire!
+    const preview = new FirewallBarrier(this.firewallAimX, this.firewallAimY, this.firewallAimAngle);
+    let warnCount = 0;
+    for (const rack of this.racks) {
+      if (rack.isDestroyed) continue;
+      if (preview.intersectsRect(rack.x, rack.y, rack.width, rack.height)) {
+        warnCount++;
+        const rp = cam.toScreen(rack.x, rack.y);
+        ctx.save();
+        ctx.strokeStyle = '#ff2a55';
+        ctx.fillStyle = 'rgba(255, 42, 85, 0.32)';
+        ctx.lineWidth = 3;
+        ctx.fillRect(rp.x - 4, rp.y - 4, rack.width + 8, rack.height + 8);
+        ctx.strokeRect(rp.x - 4, rp.y - 4, rack.width + 8, rack.height + 8);
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#fbbf24';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🔥 WILL IGNITE!`, rp.x + rack.width / 2, rp.y - 10);
+        ctx.restore();
+      }
+    }
+
+    // 4. Ghost Wall of Fire Preview
+    const wScreen = cam.toScreen(this.firewallAimX, this.firewallAimY);
+    const half = preview.length / 2;
+    const thick = preview.thickness;
+    ctx.save();
+    ctx.translate(wScreen.x, wScreen.y);
+    ctx.rotate(this.firewallAimAngle);
+    ctx.shadowColor = '#ff5500';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = 'rgba(255, 85, 0, 0.45)';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([10, 6]);
+    ctx.beginPath();
+    ctx.roundRect(-half, -thick / 2, preview.length, thick, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 5. Centered Prompt Banner
+    ctx.save();
+    const promptY = this.viewportHeight - 95;
+    const warnStr = warnCount > 0 ? `  ⚠️ IGNITES ${warnCount} RACK${warnCount > 1 ? 'S' : ''}!` : '';
+    const promptText = `🔥 FIREWALL READY // [CLICK / SPACE] PLACE  |  [Q/E] ROTATE  |  [ESC] CANCEL${warnStr}`;
+    ctx.font = 'bold 13px "Orbitron", sans-serif';
+    const textW = ctx.measureText(promptText).width;
+    const pad = 16;
+    ctx.fillStyle = 'rgba(20, 8, 4, 0.94)';
+    ctx.strokeStyle = '#ff5500';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(this.viewportWidth / 2 - textW / 2 - pad, promptY - 16, textW + pad * 2, 32, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fbbf24';
+    ctx.textAlign = 'center';
+    ctx.fillText(promptText, this.viewportWidth / 2, promptY + 5);
+    ctx.restore();
+  }
+
   showTemporaryToast(message, duration = 3500) {
     if (!this.notificationToast || !this.notificationToastText) return;
 
@@ -9394,10 +11525,28 @@ class Game {
     this.updateBuffDisplay();
   }
 
+  // Weighted random rack picker: upgraded servers have a lower chance (0.6x) of getting an error
+  pickRackWithUpgradeWeight(candidates) {
+    if (!Array.isArray(candidates) || candidates.length === 0) return null;
+    if (candidates.length === 1) return candidates[0];
+    const upgWeight = CONFIG.RACKS?.UPGRADE_ERROR_WEIGHT ?? 0.6;
+    let totalWeight = 0;
+    for (const r of candidates) {
+      totalWeight += r.isUpgraded ? upgWeight : 1.0;
+    }
+    let roll = Math.random() * totalWeight;
+    for (const r of candidates) {
+      const w = r.isUpgraded ? upgWeight : 1.0;
+      if (roll < w) return r;
+      roll -= w;
+    }
+    return candidates[candidates.length - 1];
+  }
+
   triggerCoolantLeakError(isDevShortcut = false) {
     const available = this.racks.filter(r => !r.isFailing && !r.isDestroyed && !r.isTargetDestination);
     if (available.length === 0) return;
-    const rack = available[Math.floor(Math.random() * available.length)];
+    const rack = this.pickRackWithUpgradeWeight(available);
     rack.triggerCoolantLeakError();
     rack.uptime = 85;
     this.sound.playIceShatter();
@@ -9409,7 +11558,7 @@ class Game {
   triggerPhantomGlitchError(isDevShortcut = false) {
     const available = this.racks.filter(r => !r.isFailing && !r.isDestroyed && !r.isTargetDestination);
     if (available.length < 3) return;
-    const rack = available[Math.floor(Math.random() * available.length)];
+    const rack = this.pickRackWithUpgradeWeight(available);
     const otherCandidates = available.filter(r => r.id !== rack.id);
     const decoys = [otherCandidates[0], otherCandidates[1]];
     decoys.forEach(d => { d.isDecoy = true; });
@@ -9425,7 +11574,7 @@ class Game {
   triggerNetworkWormError(isDevShortcut = false) {
     const available = this.racks.filter(r => !r.isFailing && !r.isDestroyed && !r.isTargetDestination);
     if (available.length === 0) return;
-    const rack = available[Math.floor(Math.random() * available.length)];
+    const rack = this.pickRackWithUpgradeWeight(available);
     rack.triggerNetworkWormError();
     rack.uptime = 90;
     this.sound.playBossAlarm();
@@ -9469,6 +11618,10 @@ class Game {
       this.triggerServerSmallVirusIncident();
       return;
     }
+    if (this.unlockedErrors.has(CONFIG.ERRORS.SERVER_CORRUPTED_FILE) && Math.random() < 0.24) {
+      this.triggerCorruptedFileIncident();
+      return;
+    }
 
     const errorRoll = Math.random();
     if (errorRoll < 0.28) {
@@ -9489,7 +11642,7 @@ class Game {
     const originRack = availableRacks[Math.floor(Math.random() * availableRacks.length)];
     const candidateTargets = availableRacks.filter(r => r.id !== originRack.id && !r.isDestroyed && !r.isFailing);
     if (candidateTargets.length === 0) return;
-    const targetRack = candidateTargets[Math.floor(Math.random() * candidateTargets.length)];
+    const targetRack = this.pickRackWithUpgradeWeight(candidateTargets);
 
     targetRack.triggerServerBugError(originRack);
     this.sound.playBossAlarm();
@@ -9507,7 +11660,7 @@ class Game {
   triggerServerOverheatIncident(isDevShortcut = false) {
     const availableRacks = this.racks.filter(r => !r.isFailing && !r.isDestroyed);
     if (availableRacks.length === 0) return;
-    const rack = availableRacks[Math.floor(Math.random() * availableRacks.length)];
+    const rack = this.pickRackWithUpgradeWeight(availableRacks);
 
     rack.triggerServerOverheatError();
     this.sound.playBossAlarm();
@@ -9516,7 +11669,7 @@ class Game {
 
     const prefix = isDevShortcut ? '🛠️ [DEV] ' : '🔥 ';
     this.showTemporaryToast(
-      `${prefix}SERVER ON FIRE AT ${rack.id}! RETRIEVE FIRE EXTINGUISHER TO EXTINGUISH FLAMES (30s)!`,
+      `${prefix}SERVER ON FIRE AT ${rack.id}! RETRIEVE FIRE EXTINGUISHER TO EXTINGUISH FLAMES (${Math.round(rack.getMaxErrorTime(this))}s)!`,
       '🔥'
     );
   }
@@ -9524,7 +11677,7 @@ class Game {
   triggerServerSmallVirusIncident(isDevShortcut = false) {
     const availableRacks = this.racks.filter(r => !r.isFailing && !r.isDestroyed);
     if (availableRacks.length === 0) return;
-    const rack = availableRacks[Math.floor(Math.random() * availableRacks.length)];
+    const rack = this.pickRackWithUpgradeWeight(availableRacks);
 
     rack.triggerServerSmallVirusError();
     this.sound.playBossAlarm();
@@ -9533,7 +11686,7 @@ class Game {
 
     const prefix = isDevShortcut ? '🛠️ [DEV] ' : '☣️ ';
     this.showTemporaryToast(
-      `${prefix}VIRUS SLIME ERUPTED AT ${rack.id}! SHUT DOWN & DISINFECT BEFORE MAJOR VIRUS ERUPTS (60s)!`,
+      `${prefix}VIRUS SLIME ERUPTED AT ${rack.id}! SHUT DOWN & DISINFECT BEFORE MAJOR VIRUS ERUPTS (${Math.round(rack.getMaxErrorTime(this))}s)!`,
       '☣️'
     );
   }
@@ -9542,11 +11695,26 @@ class Game {
     this.triggerServerBugIncident(isDevShortcut);
   }
 
+  triggerCorruptedFileIncident(isDevShortcut = false) {
+    const availableRacks = this.racks.filter(r => !r.isFailing && !r.isDestroyed && !r.isTargetDestination);
+    if (availableRacks.length === 0) return;
+    const rack = this.pickRackWithUpgradeWeight(availableRacks);
+    rack.triggerCorruptedFileError();
+    this.sound.playBossAlarm();
+    this.camera.shake(14, 0.35);
+    this.particles.spawnSparks(rack.x + rack.width / 2, rack.y + rack.height / 2, 40, '#22c55e');
+    const prefix = isDevShortcut ? '🛠️ [DEV] ' : '🙂 ';
+    this.showTemporaryToast(
+      `${prefix}CORRUPTED FILE AT ${rack.id}! GET HEAVY ROPE AT SUPPLIES CLOSET & SURROUND IT TO EXECUTE (${Math.round(rack.getMaxErrorTime(this))}s)!`,
+      '🪢'
+    );
+  }
+
   triggerCableError() {
     const availableSources = this.racks.filter(r => !r.isFailing && !r.isDestroyed && !r.isTargetDestination);
     if (availableSources.length < 2) return;
 
-    const sourceRack = availableSources[Math.floor(Math.random() * availableSources.length)];
+    const sourceRack = this.pickRackWithUpgradeWeight(availableSources);
 
     const candidateTargets = this.racks.filter(r => {
       if (r.id === sourceRack.id || r.isFailing || r.isDestroyed || r.isTargetDestination) return false;
@@ -9555,12 +11723,12 @@ class Game {
     });
 
     if (candidateTargets.length === 0) return;
-    const targetRack = candidateTargets[Math.floor(Math.random() * candidateTargets.length)];
+    const targetRack = this.pickRackWithUpgradeWeight(candidateTargets);
 
     sourceRack.triggerCableError(targetRack);
     sourceRack.uptime = 90;
     this.sound.playError();
-    this.showTemporaryToast(`⚠️ FAULT AT ${sourceRack.id}! [45s UNTIL EXPLOSION] ➔ RUN CABLE TO ${targetRack.id}`);
+    this.showTemporaryToast(`⚠️ FAULT AT ${sourceRack.id}! [${Math.round(sourceRack.getMaxErrorTime(this))}s UNTIL EXPLOSION] ➔ RUN CABLE TO ${targetRack.id}`);
   }
 
   triggerMultiChainError() {
@@ -9570,7 +11738,7 @@ class Game {
     // Pick a random chain length between 3 and 8 servers (inclusive)
     const targetChainLength = Math.floor(Math.random() * 6) + 3; // 3, 4, 5, 6, 7, or 8
 
-    const sourceRack = availableSources[Math.floor(Math.random() * availableSources.length)];
+    const sourceRack = this.pickRackWithUpgradeWeight(availableSources);
     const hops = [sourceRack];
     const usedRackIds = new Set([sourceRack.id]);
 
@@ -9585,7 +11753,7 @@ class Game {
       });
 
       if (candidates.length > 0) {
-        const nextHop = candidates[Math.floor(Math.random() * candidates.length)];
+        const nextHop = this.pickRackWithUpgradeWeight(candidates);
         hops.push(nextHop);
         usedRackIds.add(nextHop.id);
       } else {
@@ -9612,29 +11780,29 @@ class Game {
     sourceRack.triggerMultiChainError(hops);
     sourceRack.uptime = 90;
     this.sound.playError();
-    this.showTemporaryToast(`⚠️ FAULT AT ${sourceRack.id}! [90s UNTIL EXPLOSION] ➔ CHAIN ${hops.length} SERVERS`);
+    this.showTemporaryToast(`⚠️ FAULT AT ${sourceRack.id}! [${Math.round(sourceRack.getMaxErrorTime(this))}s UNTIL EXPLOSION] ➔ CHAIN ${hops.length} SERVERS`);
   }
 
   triggerHardRebootError() {
     const available = this.racks.filter(r => !r.isFailing && !r.isDestroyed && !r.isTargetDestination);
     if (available.length === 0) return;
 
-    const rack = available[Math.floor(Math.random() * available.length)];
+    const rack = this.pickRackWithUpgradeWeight(available);
     rack.triggerHardRebootError();
     rack.uptime = 90;
     this.sound.playError();
-    this.showTemporaryToast(`⚠️ FAULT AT ${rack.id}! [45s UNTIL EXPLOSION] ➔ HOLD POWER BREAKER (5s)`);
+    this.showTemporaryToast(`⚠️ FAULT AT ${rack.id}! [${Math.round(rack.getMaxErrorTime(this))}s UNTIL EXPLOSION] ➔ HOLD 3s AT NOC TERMINAL TO FIX POWER`);
   }
 
   triggerAuthLockoutError() {
     const available = this.racks.filter(r => !r.isFailing && !r.isDestroyed && !r.isTargetDestination);
     if (available.length === 0) return;
 
-    const rack = available[Math.floor(Math.random() * available.length)];
+    const rack = this.pickRackWithUpgradeWeight(available);
     rack.triggerAuthError();
     rack.uptime = 90;
     this.sound.playError();
-    this.showTemporaryToast(`⚠️ FAULT AT ${rack.id}! [45s UNTIL EXPLOSION] ➔ SCAN PIN FOR NOC DESK`);
+    this.showTemporaryToast(`⚠️ FAULT AT ${rack.id}! [${Math.round(rack.getMaxErrorTime(this))}s UNTIL EXPLOSION] ➔ SCAN RACK & CLICK AT NOC TERMINAL`);
   }
 
   // ==========================================================================
@@ -9649,9 +11817,15 @@ class Game {
       this.mouseScreenY = e.clientY / (this.renderScale || 1.0);
     });
 
-    // Block accidental browser zoom shortcuts (Ctrl + Wheel)
+    // Block accidental browser zoom shortcuts (Ctrl + Wheel) & rotate Firewall preview when aiming
     window.addEventListener('wheel', (e) => {
       if (e.ctrlKey) {
+        e.preventDefault();
+        return;
+      }
+      if (this.isFirewallAiming) {
+        this.firewallManualAngleOffset = (this.firewallManualAngleOffset || 0) + (e.deltaY > 0 ? 0.18 : -0.18);
+        this.updateFirewallAimFromCursor();
         e.preventDefault();
       }
     }, { passive: false });
@@ -9661,9 +11835,52 @@ class Game {
       if (this.interactiveTutorial?.isActive && this.interactiveTutorial.handleInput(e)) {
         return;
       }
+      if (e.button === 0 && this.isFirewallAiming) {
+        this.deployFirewall();
+        e.preventDefault();
+        return;
+      }
       if (e.button === 0 && this.isCannonAiming) {
         this.fireCannon();
         e.preventDefault();
+        return;
+      }
+      if (e.button === 0 && this.gameState === 'PLAYING' && !this.isPaused && !this.isShopOpen && !this.isSuppliesModalOpen && !this.isBossRewardOpen) {
+        const isUIElement = Boolean(e.target?.closest?.('button, .shop-modal, .pause-modal, .settings-modal, .supplies-modal, .boss-reward-modal, #tutorial-guide-card'));
+        if (!isUIElement) {
+          // Clicking on the Supplies Closet unequips held closet gear or opens the Supplies Closet menu
+          if (this.suppliesCloset) {
+            const wm = this.camera.toWorld(this.mouseScreenX, this.mouseScreenY);
+            const pad = 20;
+            const sc = this.suppliesCloset;
+            const clickedCloset = wm.x >= sc.x - pad && wm.x <= sc.x + sc.width + pad && wm.y >= sc.y - pad && wm.y <= sc.y + sc.height + pad;
+            if (clickedCloset) {
+              if (this.hasClosetGearEquipped()) {
+                this.returnClosetGear();
+              } else {
+                this.openSuppliesModal();
+              }
+              e.preventDefault();
+              return;
+            }
+          }
+          this.isMouseDown = true;
+          if (this.isAtAnyTerminal()) {
+            this.handleTerminalInteract();
+          }
+        }
+      }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (e.button === 0) {
+        this.isMouseDown = false;
+        if (!this.keys['KeyE'] && this.terminalPowerTargetRack) {
+          this.cancelTerminalPowerHold(true);
+        }
+        if (!this.keys['KeyE'] && this.upgradingRack) {
+          this.cancelRackUpgradeHold(true);
+        }
       }
     });
 
@@ -9768,12 +11985,13 @@ class Game {
 
       // Boss Reward Selection Modal
       if (this.isBossRewardOpen) {
+        const choices = this.currentBossRewardChoices || ['shop_expansion', 'teleporter', 'portable_terminal'];
         if (e.code === 'Digit1' || e.code === 'Numpad1') {
-          this.claimBossReward('teleporter');
+          if (choices[0]) this.claimBossReward(choices[0]);
         } else if (e.code === 'Digit2' || e.code === 'Numpad2') {
-          this.claimBossReward('portable_terminal');
+          if (choices[1]) this.claimBossReward(choices[1]);
         } else if (e.code === 'Digit3' || e.code === 'Numpad3') {
-          this.claimBossReward('shop_clearance');
+          if (choices[2]) this.claimBossReward(choices[2]);
         }
         return;
       }
@@ -9828,6 +12046,12 @@ class Game {
           return;
         }
 
+        // Dev Tool: Press [4] to spawn a Corrupted File Server incident immediately
+        if (e.code === 'Digit4') {
+          this.triggerCorruptedFileIncident(true);
+          return;
+        }
+
         // Dev Tool: Press [8] to spawn a Server Overheat fire incident immediately
         if (e.code === 'Digit8') {
           this.triggerServerOverheatIncident(true);
@@ -9839,6 +12063,40 @@ class Game {
           this.triggerServerSmallVirusIncident(true);
           return;
         }
+      }
+
+      // Tactical Firewall Bullet-Time Placement Keybind [R]
+      if (e.code === 'KeyR') {
+        if (this.isFirewallAiming) {
+          this.deployFirewall();
+        } else if (!this.isShopOpen && !this.isTerminalOpen && !this.isSuppliesModalOpen && this.gameState === 'PLAYING') {
+          this.armFirewall();
+        }
+        return;
+      }
+
+      // While in bullet-time Firewall Placement mode
+      if (this.isFirewallAiming) {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          this.deployFirewall();
+          e.preventDefault();
+          return;
+        }
+        if (e.code === 'KeyQ') {
+          this.firewallManualAngleOffset = (this.firewallManualAngleOffset || 0) - 0.26;
+          this.updateFirewallAimFromCursor();
+          return;
+        }
+        if (e.code === 'KeyE') {
+          this.firewallManualAngleOffset = (this.firewallManualAngleOffset || 0) + 0.26;
+          this.updateFirewallAimFromCursor();
+          return;
+        }
+        if (e.code === 'Escape') {
+          this.cancelFirewallAim();
+          return;
+        }
+        return;
       }
 
       // Kinetic Cannon Slingshot Keybind [F]
@@ -9942,7 +12200,25 @@ class Game {
       }
 
       if (e.code === 'KeyE') {
+        // Priority check: On-floor Terminal Hold (Boss 4 10s hold OR Sentry Auto-Patch Batch Resolve) — does NOT open terminal modal!
+        const nearTerminalStation = this.getNearestTerminalStationForHold();
+        if (nearTerminalStation) {
+          const activeBoss = this.activeBoss || this.bugBoss;
+          if (activeBoss && activeBoss.isAlive && activeBoss instanceof CorruptedFileBoss && activeBoss.phase === 'TERMINAL_HOLD') {
+            this.startBoss4TerminalHold(nearTerminalStation);
+            return;
+          }
+          if (this.player?.hasPatchDrone && this.processSentryBatchAtTerminal(nearTerminalStation)) {
+            return;
+          }
+        }
+
         const nearRack = this.getNearestRack(105);
+        const distToRack = nearRack ? this.getDistanceToRack(nearRack) : Infinity;
+        if (this.isAtAnyTerminal() && distToRack >= 65) {
+          this.handleTerminalInteract();
+          return;
+        }
         if (nearRack && nearRack.isFailing && (nearRack.error?.type === CONFIG.ERRORS.RESTART_REQUIRED || nearRack.error?.type === CONFIG.ERRORS.HARD_REBOOT)) {
           if (nearRack.isShutdown && nearRack.rebootAllowed) {
             if (this.rebootingRack !== nearRack) {
@@ -9950,15 +12226,10 @@ class Game {
               this.rebootHoldTime = 0;
             }
           } else {
-            if (nearRack.error) nearRack.error.hasBeenInspected = true;
-            this.activeCodeMemo = { rackId: nearRack.id, code: nearRack.code };
-            if (this.memoCodeVal) this.memoCodeVal.textContent = `${nearRack.id}: ${nearRack.code}`;
-            if (this.terminalSelect) {
-              this.terminalSelect.value = nearRack.id;
-              this.updateTerminalSelectionFeedback();
-            }
-            this.sound.playTerminalFail();
-            this.showTemporaryToast(`🛑 SERVER NOT SHUT DOWN! PIN [${nearRack.code}] SCANNED ➔ GO TO NOC TERMINAL & PULL SWITCH TO SHUT DOWN FIRST!`, '🛑');
+            this.scanRackOrTriLink(nearRack);
+            this.sound.playKey();
+            this.particles.spawnSparks(nearRack.x + nearRack.width / 2, nearRack.y + nearRack.height / 2, 14, '#00f3ff');
+            this.showTemporaryToast(`⚡ POWER ERROR SCANNED AT ${nearRack.id} ➔ HOLD AT NOC TERMINAL FOR 3s TO FIX POWER!`, '⚡');
           }
         } else if (nearRack && nearRack.isFailing && nearRack.error?.type === CONFIG.ERRORS.SERVER_BUG) {
           if (nearRack.isShutdown) {
@@ -9967,14 +12238,8 @@ class Game {
               this.shakeHoldTime = 0;
             }
           } else {
-            if (nearRack.error) nearRack.error.hasBeenInspected = true;
-            this.activeCodeMemo = { rackId: nearRack.id, code: nearRack.code };
-            if (this.memoCodeVal) this.memoCodeVal.textContent = `${nearRack.id}: ${nearRack.code}`;
-            if (this.terminalSelect) {
-              this.terminalSelect.value = nearRack.id;
-              this.updateTerminalSelectionFeedback();
-            }
-            this.showTemporaryToast(`🐛 ${nearRack.id} PIN: [${nearRack.code}] SCANNED! TYPE AT MASTER TERMINAL TO SHUT DOWN & TRAP BUG (OR REDIRECT POWER)!`, '🐛');
+            this.scanRackOrTriLink(nearRack);
+            this.showTemporaryToast(`🐛 ${nearRack.id} BUG FAULT SCANNED ➔ CLICK AT NOC TERMINAL TO SHUT DOWN & TRAP BUG!`, '🐛');
             this.sound.playKey();
           }
         } else if (nearRack && nearRack.isFailing && nearRack.error?.type === CONFIG.ERRORS.SERVER_SMALL_VIRUS) {
@@ -9984,27 +12249,48 @@ class Game {
               this.disinfectHoldTime = 0;
             }
           } else {
-            if (nearRack.error) nearRack.error.hasBeenInspected = true;
-            this.activeCodeMemo = { rackId: nearRack.id, code: nearRack.code };
-            if (this.memoCodeVal) this.memoCodeVal.textContent = `${nearRack.id}: ${nearRack.code}`;
-            if (this.terminalSelect) {
-              this.terminalSelect.value = nearRack.id;
-              this.updateTerminalSelectionFeedback();
-            }
-            this.showTemporaryToast(`🦠 ${nearRack.id} PIN: [${nearRack.code}] SCANNED! TYPE AT MASTER TERMINAL TO SHUT DOWN FIRST!`, '🦠');
+            this.scanRackOrTriLink(nearRack);
+            this.showTemporaryToast(`🦠 ${nearRack.id} VIRUS FAULT SCANNED ➔ CLICK AT NOC TERMINAL TO SHUT DOWN FIRST!`, '🦠');
             this.sound.playKey();
           }
         } else {
           this.handleInteractKey();
         }
       } else if (e.code === 'KeyQ') {
-        this.dropActiveCable();
+        if (this.activeCable || (this.extraCables && this.extraCables.length > 0)) {
+          this.dropActiveCable();
+        } else if (this.hasFireExtinguisher || this.hasCryoCanister) {
+          this.hasFireExtinguisher = false;
+          this.hasCryoCanister = false;
+          this.syncClosetGearSpeedPenalty();
+          this.sound.playCabinetOpen();
+          this.showTemporaryToast('🧯 FIRE EXTINGUISHER STOWED! FULL MOVEMENT SPEED RESTORED.', '🧯');
+          this.updateBuffDisplay();
+        }
       }
     });
 
     window.addEventListener('keyup', (e) => {
       this.keys[e.code] = false;
       if (e.code === 'KeyE') {
+        if (!this.isMouseDown && this.terminalPowerTargetRack) {
+          this.cancelTerminalPowerHold(true);
+        }
+        if (!this.isMouseDown && this.upgradingRack) {
+          this.cancelRackUpgradeHold(true);
+        }
+        if (this.terminalHoldMode) {
+          if (this.terminalHoldTime > 0.3) this.sound.playRebootCancel();
+          this.sound.stopRebootCharge();
+          if (this.terminalHoldMode === 'BOSS4' && this.activeBoss instanceof CorruptedFileBoss && this.activeBoss.phase === 'TERMINAL_HOLD') {
+            this.activeBoss.terminalHoldProgress = 0;
+            this.updateBossHUD();
+          }
+          this.terminalHoldMode = null;
+          this.terminalHoldTime = 0;
+          this.terminalHoldStation = null;
+          this.terminalBatchRebootRacks = [];
+        }
         if (this.rebootingRack) {
           if (this.rebootHoldTime > 0.3) this.sound.playRebootCancel();
           this.sound.stopRebootCharge();
@@ -10112,7 +12398,8 @@ class Game {
     );
 
     if (isRebootType) {
-      const pinAligned = (this.terminalInputBuffer === rack.code && rack.code.length === 4);
+      const hasScanned = Boolean(rack.error?.hasBeenInspected);
+      const pinAligned = hasScanned && (this.terminalInputBuffer === rack.code && rack.code.length === 4);
       if (pinAligned || rack.rebootAllowed) {
         if (this.terminalRebootControls?.classList.contains('hidden')) {
           this.sound.playTerminalSuccess();
@@ -10177,6 +12464,7 @@ class Game {
     const rack = this.racks.find(r => r.id === selectedRackId);
     if (!rack || !rack.code) return;
     if (rack.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT) return; // Sensors destroyed by flames: hex decoder cannot scan or decode
+    if ((rack.error?.type === CONFIG.ERRORS.RESTART_REQUIRED || rack.error?.type === CONFIG.ERRORS.HARD_REBOOT) && !rack.error?.hasBeenInspected) return; // Reboot servers MUST be scanned on foot first!
 
     const nextDigit = rack.code[this.terminalInputBuffer.length];
     if (nextDigit !== undefined) {
@@ -10317,81 +12605,162 @@ class Game {
     this.updateKeypadHexHighlight();
   }
 
-  openTerminal() {
+  isAtAnyTerminal() {
+    if (this.isNearNOCDesk(130)) return true;
+    const nearPortable = this.getNearestPortableTerminal();
+    if (nearPortable && nearPortable.isNear(this.player.x, this.player.y, 110)) return true;
+    return false;
+  }
+
+  getTerminalSparkPos() {
+    const nearPortable = this.getNearestPortableTerminal();
+    if (nearPortable && nearPortable.isNear(this.player.x, this.player.y, 110)) {
+      return { x: nearPortable.x + nearPortable.width / 2, y: nearPortable.y + nearPortable.height / 2 };
+    }
+    return { x: this.nocDesk.x + this.nocDesk.width / 2, y: this.nocDesk.y + this.nocDesk.height / 2 };
+  }
+
+  getActiveTerminalPinRack() {
+    const isPinOrShutdownFault = (r) => r && r.isFailing && !r.isDestroyed && (
+      r.error?.type === CONFIG.ERRORS.ACCESS_DENIED ||
+      r.error?.type === CONFIG.ERRORS.AUTH_LOCKOUT ||
+      r.error?.type === CONFIG.ERRORS.PHANTOM_GLITCH ||
+      (!r.isShutdown && (r.error?.type === CONFIG.ERRORS.SERVER_BUG || r.error?.type === CONFIG.ERRORS.SERVER_SMALL_VIRUS))
+    );
+    const isScanned = (r) => Boolean(r?.error?.hasBeenInspected || r?.isRevealed);
+    if (this.activeCodeMemo?.rackId) {
+      const memoRack = this.racks.find(r => r.id === this.activeCodeMemo.rackId);
+      if (isPinOrShutdownFault(memoRack) && isScanned(memoRack)) return memoRack;
+    }
+    return this.racks.find(r => isPinOrShutdownFault(r) && isScanned(r)) || null;
+  }
+
+  getActiveTerminalPowerRack() {
+    const isPowerFault = (r) => r && r.isFailing && !r.isDestroyed && (
+      r.error?.type === CONFIG.ERRORS.RESTART_REQUIRED ||
+      r.error?.type === CONFIG.ERRORS.HARD_REBOOT
+    );
+    const isScanned = (r) => Boolean(r?.error?.hasBeenInspected || r?.isRevealed);
+    if (this.activeCodeMemo?.rackId) {
+      const memoRack = this.racks.find(r => r.id === this.activeCodeMemo.rackId);
+      if (isPowerFault(memoRack) && isScanned(memoRack)) return memoRack;
+    }
+    return this.racks.find(r => isPowerFault(r) && isScanned(r)) || null;
+  }
+
+  cancelTerminalPowerHold(releasedEarly = false) {
+    if (!this.terminalPowerTargetRack) return;
+    const target = this.terminalPowerTargetRack;
+    const heldTime = this.terminalPowerHoldTime;
+    this.sound.stopRebootCharge();
+    if (heldTime > 0.25) {
+      this.sound.playRebootCancel();
+    } else if (releasedEarly) {
+      this.sound.playKey();
+      this.showTemporaryToast(`⚡ HOLD CLICK OR [E] AT TERMINAL FOR 3 SECONDS TO FIX POWER AT ${target.id}!`, '⚡');
+    }
+    this.terminalPowerHoldTime = 0;
+    this.terminalPowerTargetRack = null;
+  }
+
+  handleTerminalInteract() {
     if (this.interactiveTutorial?.isActive && !this.interactiveTutorial.isFeatureAllowed('terminal')) {
       this.sound?.playTerminalFail?.();
       this.showTemporaryToast('🔒 NOC TERMINAL LOCKED — Focus on basic cart training first!', '💻');
-      return;
+      return false;
     }
-    if (this.isShopOpen) this.closeShop();
-    this.isTerminalOpen = true;
-    this.terminalInputBuffer = '';
-    this.updateTerminalDisplay();
 
-    if (this.terminalSelect) {
-      this.terminalSelect.innerHTML = '';
-      const actionableRacks = this.racks.filter(r => r.isFailing && (
-        r.error?.type === CONFIG.ERRORS.ACCESS_DENIED ||
-        r.error?.type === CONFIG.ERRORS.AUTH_LOCKOUT ||
-        r.error?.type === CONFIG.ERRORS.PHANTOM_GLITCH ||
-        r.error?.type === CONFIG.ERRORS.RESTART_REQUIRED ||
-        r.error?.type === CONFIG.ERRORS.SERVER_BUG ||
-        r.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT ||
-        r.error?.type === CONFIG.ERRORS.SERVER_SMALL_VIRUS
-      ));
-
-      if (actionableRacks.length === 0) {
-        const opt = document.createElement('option');
-        opt.textContent = 'NO ACTIVE TERMINAL FAULTS';
-        opt.disabled = true;
-        this.terminalSelect.appendChild(opt);
-        if (this.terminalFeedback) this.terminalFeedback.textContent = 'ALL SERVER NODES OPERATING NORMALLY';
-        if (this.terminalKeypad) this.terminalKeypad.classList.remove('hidden');
-        if (this.terminalShutdownPanel) this.terminalShutdownPanel.classList.add('hidden');
-      } else {
-        actionableRacks.forEach(r => {
-          const opt = document.createElement('option');
-          opt.value = r.id;
-          const t = r.error?.type;
-          let tag = 'SEC-AUTH';
-          if (t === CONFIG.ERRORS.RESTART_REQUIRED) tag = r.rebootAllowed ? 'ARMED // READY FOR REBOOT' : (r.isShutdown ? 'OFFLINE // READY FOR REBOOT' : 'REQ-REBOOT');
-          else if (t === CONFIG.ERRORS.SERVER_BUG) tag = r.isShutdown ? 'OFFLINE // SHAKE BUG OUT' : 'BUG INFESTATION';
-          else if (t === CONFIG.ERRORS.SERVER_OVERHEAT) tag = r.isShutdown ? 'OFFLINE // COOLING' : 'FIRE OVERHEAT';
-          else if (t === CONFIG.ERRORS.SERVER_SMALL_VIRUS) tag = r.isShutdown ? 'OFFLINE // DISINFECT' : 'VIRUS SLIME';
-          else if (t === CONFIG.ERRORS.PHANTOM_GLITCH) tag = 'HOLO-GLITCH';
-
-          if (!r.isShutdown) {
-            if (t === CONFIG.ERRORS.SERVER_OVERHEAT) {
-              opt.textContent = `${r.id} // ${tag} [ON FIRE - USE FIRE EXTINGUISHER]`;
-            } else if (t === CONFIG.ERRORS.RESTART_REQUIRED) {
-              opt.textContent = r.rebootAllowed
-                ? `${r.id} // ${tag} [BREAKER ARMED]`
-                : (r.error?.hasBeenInspected
-                  ? `${r.id} // ${tag} [PIN: ${r.code}]`
-                  : `${r.id} // ${tag} [PIN UNKNOWN - SCAN RACK]`);
-            } else {
-              opt.textContent = r.error?.hasBeenInspected
-                ? `${r.id} // ${tag} [PIN: ${r.code}]`
-                : `${r.id} // ${tag} [PIN UNKNOWN - SCAN RACK]`;
-            }
-          } else {
-            opt.textContent = `${r.id} // ${tag}`;
-          }
-          this.terminalSelect.appendChild(opt);
-        });
-
-        if (this.activeCodeMemo) {
-          const matching = actionableRacks.find(r => r.id === this.activeCodeMemo.rackId);
-          if (matching) this.terminalSelect.value = matching.id;
-        }
-
-        this.updateTerminalSelectionFeedback();
+    // Priority 1: Boss 4 Phase 1 (10s hold at terminal) & Sentry Auto-Patch Batch Resolve
+    const nearStation = this.getNearestTerminalStationForHold();
+    if (nearStation) {
+      const activeBoss = this.activeBoss || this.bugBoss;
+      if (activeBoss && activeBoss.isAlive && activeBoss instanceof CorruptedFileBoss && activeBoss.phase === 'TERMINAL_HOLD') {
+        return this.startBoss4TerminalHold(nearStation);
+      }
+      if (this.player?.hasPatchDrone && this.processSentryBatchAtTerminal(nearStation)) {
+        return true;
       }
     }
 
-    this.terminalModal?.classList.remove('hidden');
-    this.updateTerminalLiveCountdowns();
-    this.updateKeypadHexHighlight();
+    const memoRack = this.activeCodeMemo?.rackId
+      ? this.racks.find(r => r.id === this.activeCodeMemo.rackId && r.isFailing && !r.isDestroyed)
+      : null;
+    const isMemoPower = memoRack && (
+      memoRack.error?.type === CONFIG.ERRORS.RESTART_REQUIRED ||
+      memoRack.error?.type === CONFIG.ERRORS.HARD_REBOOT
+    );
+
+    const pinRack = !isMemoPower ? this.getActiveTerminalPinRack() : null;
+    const powerRack = this.getActiveTerminalPowerRack();
+
+    if (pinRack) {
+      const errType = pinRack.error?.type;
+      const tPos = this.getTerminalSparkPos();
+      if (errType === CONFIG.ERRORS.SERVER_BUG || errType === CONFIG.ERRORS.SERVER_SMALL_VIRUS) {
+        this.shutdownServerNode(pinRack.id, true);
+        if (this.activeCodeMemo?.rackId === pinRack.id) {
+          this.activeCodeMemo = null;
+          if (this.memoCodeVal) this.memoCodeVal.textContent = '--';
+        }
+        return true;
+      }
+
+      const isGlitch = errType === CONFIG.ERRORS.PHANTOM_GLITCH;
+      pinRack.resolveError();
+      this.sound.playTerminalSuccess();
+      this.sound.playPlugSuccess?.();
+      this.particles.spawnSparks(tPos.x, tPos.y, 35, '#00ff9d');
+      this.particles.spawnSparks(pinRack.x + pinRack.width / 2, pinRack.y + pinRack.height / 2, 40, '#00ff9d');
+
+      const bonus = (this.activeSynergies?.netops >= 1) ? 30 : 0;
+      const amount = (isGlitch ? 90 : 75) + bonus;
+      this.addCredits(amount, `+${amount} ⚡ ${pinRack.id} PIN ERROR FIXED AT TERMINAL`);
+      this.showTemporaryToast(`✅ ${pinRack.id} PIN ERROR FIXED AT TERMINAL!`, '🔑');
+
+      if (this.activeCodeMemo?.rackId === pinRack.id) {
+        this.activeCodeMemo = null;
+        if (this.memoCodeVal) this.memoCodeVal.textContent = '--';
+      }
+      this.updateObjectiveUI();
+
+      // If a scanned power error is also active and player keeps holding, queue it up
+      if (powerRack && (this.keys['KeyE'] || this.isMouseDown)) {
+        this.terminalPowerTargetRack = powerRack;
+        this.terminalPowerHoldTime = 0;
+      }
+      return true;
+    }
+
+    if (powerRack) {
+      if (this.terminalPowerTargetRack !== powerRack) {
+        this.terminalPowerTargetRack = powerRack;
+        this.terminalPowerHoldTime = 0;
+      }
+      return true;
+    }
+
+    // Check if there are unscanned failing terminal/reboot racks — require scanning on foot first!
+    const unscannedFault = this.racks.find(r => r && r.isFailing && !r.isDestroyed && !(r.error?.hasBeenInspected || r.isRevealed) && (
+      r.error?.type === CONFIG.ERRORS.RESTART_REQUIRED ||
+      r.error?.type === CONFIG.ERRORS.HARD_REBOOT ||
+      r.error?.type === CONFIG.ERRORS.ACCESS_DENIED ||
+      r.error?.type === CONFIG.ERRORS.AUTH_LOCKOUT ||
+      r.error?.type === CONFIG.ERRORS.PHANTOM_GLITCH ||
+      (!r.isShutdown && (r.error?.type === CONFIG.ERRORS.SERVER_BUG || r.error?.type === CONFIG.ERRORS.SERVER_SMALL_VIRUS))
+    ));
+    if (unscannedFault) {
+      this.sound.playTerminalFail();
+      this.showTemporaryToast(`🛑 MUST SCAN ${unscannedFault.id} ON FOOT WITH [E] FIRST BEFORE FIXING AT TERMINAL!`, '⚠️');
+      return false;
+    }
+
+    this.sound.playKey();
+    this.showTemporaryToast('✅ ALL TERMINAL SYSTEMS NOMINAL // NO ACTIVE PIN OR POWER ERRORS', '💻');
+    return false;
+  }
+
+  openTerminal() {
+    this.handleTerminalInteract();
   }
 
   shutdownServerNode(rackId, bypassPin = false) {
@@ -10496,6 +12865,21 @@ class Game {
       return;
     }
 
+    // Enforce On-Foot Scan Requirement before allowing Reboot Switch / PIN unlock!
+    if (!rack.error?.hasBeenInspected && !rack.rebootAllowed) {
+      this.sound.playTerminalFail();
+      if (this.btnRebootToggleSwitch) {
+        this.btnRebootToggleSwitch.classList.add('locked-shake');
+        setTimeout(() => this.btnRebootToggleSwitch?.classList.remove('locked-shake'), 450);
+      }
+      if (this.terminalFeedback) {
+        this.terminalFeedback.textContent = `❌ SCAN REQUIRED: VISIT ${rack.id} ON FOOT & PRESS [E] TO SCAN PIN FIRST!`;
+        this.terminalFeedback.style.color = CONFIG.COLORS.RACK_LED_RED;
+      }
+      this.showTemporaryToast(`❌ SCAN ${rack.id} FIRST BEFORE OPERATING THE TERMINAL BREAKER!`, '⚠️');
+      return;
+    }
+
     // Safety Interlock: Must have entered 4-digit PIN first before lever can be engaged!
     const isPinVerified = (this.terminalInputBuffer === rack.code && rack.code.length === 4) || rack.pinVerified || rack.rebootAllowed;
     if (!isPinVerified) {
@@ -10504,11 +12888,12 @@ class Game {
         this.btnRebootToggleSwitch.classList.add('locked-shake');
         setTimeout(() => this.btnRebootToggleSwitch?.classList.remove('locked-shake'), 450);
       }
+      const codeHint = rack.error?.hasBeenInspected ? `[${rack.code}]` : '[SCAN RACK FIRST]';
       if (this.terminalFeedback) {
-        this.terminalFeedback.textContent = `❌ SAFETY INTERLOCK: ENTER 4-DIGIT PIN [${rack.code ? rack.code : 'UNKNOWN'}] TO UNLOCK LEVER!`;
+        this.terminalFeedback.textContent = `❌ SAFETY INTERLOCK: ENTER 4-DIGIT PIN ${codeHint} TO UNLOCK LEVER!`;
         this.terminalFeedback.style.color = CONFIG.COLORS.RACK_LED_RED;
       }
-      this.showTemporaryToast(`❌ SAFETY INTERLOCK: ENTER PIN [${rack.code}] TO UNLOCK BREAKER LEVER!`, '⚠️');
+      this.showTemporaryToast(`❌ SAFETY INTERLOCK: ENTER PIN ${codeHint} TO UNLOCK BREAKER LEVER!`, '⚠️');
       return;
     }
 
@@ -10750,6 +13135,17 @@ class Game {
 
     if (this.terminalInputBuffer === targetRack.code) {
       if (isRebootType) {
+        if (!targetRack.error?.hasBeenInspected && !targetRack.rebootAllowed) {
+          this.sound.playTerminalFail();
+          if (this.terminalFeedback) {
+            this.terminalFeedback.textContent = `❌ SCAN REQUIRED: VISIT ${targetRack.id} & PRESS [E] TO SCAN PIN BEFORE REBOOTING!`;
+            this.terminalFeedback.style.color = CONFIG.COLORS.RACK_LED_RED;
+          }
+          this.showTemporaryToast(`❌ MUST SCAN ${targetRack.id} ON FOOT BEFORE TERMINAL REBOOT!`, '⚠️');
+          this.terminalInputBuffer = '';
+          this.updateTerminalDisplay();
+          return;
+        }
         targetRack.pinVerified = true;
         this.terminalRebootControls?.classList.remove('hidden');
         this.updateGrantAccessButtonState();
@@ -10896,8 +13292,10 @@ class Game {
   }
 
   getNearestRack(maxDist = 95) {
-    // If player has Hex Decoder, extend interaction / scan range to 180px
-    const effectiveMaxDist = this.player?.hasHexDecoder ? Math.max(maxDist, 180) : maxDist;
+    // Extend interaction / wire pickup / scan range with Telescopic Reach Arm (+25px per purchase) and Hex Decoder
+    const reachBonus = this.player?.permanentReachBonus || 0;
+    const baseDist = maxDist + reachBonus;
+    const effectiveMaxDist = this.player?.hasHexDecoder ? Math.max(baseDist, 180 + reachBonus) : baseDist;
 
     // If boss is active and player is near bossHostRack, prioritize bossHostRack above all others
     const activeBoss = this.activeBoss || this.bugBoss;
@@ -10910,8 +13308,6 @@ class Game {
     let closestFailing = null;
     let closestFailingDist = effectiveMaxDist;
     let closest = null;
-    let closestDist = effectiveMaxDist;
-
     for (const rack of this.racks) {
       const d = this.getDistanceToRack(rack);
       if (d < closestDist) {
@@ -10993,6 +13389,338 @@ class Game {
   }
 
   // ==========================================================================
+  // Multi-Cable (Tri-Link), Multi-PIN (Sentry Drone), & Terminal Hold Helpers
+  // ==========================================================================
+  getAllActiveCables() {
+    const list = [];
+    if (this.activeCable) list.push(this.activeCable);
+    if (Array.isArray(this.extraCables)) {
+      for (const c of this.extraCables) {
+        if (c && c !== this.activeCable) list.push(c);
+      }
+    }
+    return list;
+  }
+
+  removeCarriedCable(cable) {
+    if (!cable) return;
+    if (this.activeCable === cable) {
+      this.activeCable = (this.extraCables && this.extraCables.length > 0) ? this.extraCables.shift() : null;
+    } else if (Array.isArray(this.extraCables)) {
+      const idx = this.extraCables.indexOf(cable);
+      if (idx !== -1) this.extraCables.splice(idx, 1);
+    }
+    this.updateBuffDisplay();
+  }
+
+  getNearestTerminalStationForHold(maxDist = 145) {
+    let best = null;
+    let bestDist = maxDist;
+    if (this.nocDesk) {
+      const d = this.getDistanceToNOCDesk();
+      if (d <= bestDist) {
+        bestDist = d;
+        best = this.nocDesk;
+      }
+    }
+    const list = (this.portableTerminals && this.portableTerminals.length > 0)
+      ? this.portableTerminals
+      : (this.portableTerminal ? [this.portableTerminal] : []);
+    for (const t of list) {
+      const cx = Math.max(t.x, Math.min(this.player.x, t.x + t.width));
+      const cy = Math.max(t.y, Math.min(this.player.y, t.y + t.height));
+      const d = Math.hypot(this.player.x - cx, this.player.y - cy);
+      if (d <= bestDist) {
+        bestDist = d;
+        best = t;
+      }
+    }
+    return best;
+  }
+
+  pruneScannedPins() {
+    if (!Array.isArray(this.scannedPins)) {
+      this.scannedPins = [];
+      return;
+    }
+    this.scannedPins = this.scannedPins.filter(entry => {
+      const r = this.racks.find(x => x.id === entry.rackId);
+      if (!r || r.isDestroyed || !r.isFailing || !r.error) return false;
+      const t = r.error.type;
+      return (
+        t === CONFIG.ERRORS.ACCESS_DENIED ||
+        t === CONFIG.ERRORS.AUTH_LOCKOUT ||
+        t === CONFIG.ERRORS.PHANTOM_GLITCH ||
+        t === CONFIG.ERRORS.RESTART_REQUIRED ||
+        t === CONFIG.ERRORS.HARD_REBOOT ||
+        t === CONFIG.ERRORS.SERVER_BUG ||
+        t === CONFIG.ERRORS.SERVER_SMALL_VIRUS
+      );
+    });
+  }
+
+  recordScannedPin(rack) {
+    if (!rack || rack.isDestroyed || rack.isDecoy) return false;
+    if (rack.isFailing && rack.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT) return false;
+
+    rack.isRevealed = true;
+    if (rack.error) {
+      rack.error.hasBeenInspected = true;
+    }
+
+    const errType = rack.error?.type;
+    let memoTag = '';
+    if (errType === CONFIG.ERRORS.RESTART_REQUIRED || errType === CONFIG.ERRORS.HARD_REBOOT) memoTag = ' [POWER]';
+    else if (errType === CONFIG.ERRORS.SERVER_BUG) memoTag = ' [BUG]';
+    else if (errType === CONFIG.ERRORS.SERVER_SMALL_VIRUS) memoTag = ' [VIRUS]';
+    else if (rack.isFailing) memoTag = ' [PIN]';
+
+    this.activeCodeMemo = { rackId: rack.id, type: errType };
+    if (this.memoCodeVal) {
+      this.memoCodeVal.textContent = `${rack.id}${memoTag}`;
+    }
+    if (this.terminalSelect) {
+      this.terminalSelect.value = rack.id;
+      this.updateTerminalSelectionFeedback();
+    }
+
+    // Sentry Auto-Patch Drone: store unlimited scanned server PINs for batch terminal resolution
+    if (this.player?.hasPatchDrone && rack.isFailing && rack.error) {
+      const t = rack.error.type;
+      const isTerminalType = (
+        t === CONFIG.ERRORS.ACCESS_DENIED ||
+        t === CONFIG.ERRORS.AUTH_LOCKOUT ||
+        t === CONFIG.ERRORS.PHANTOM_GLITCH ||
+        t === CONFIG.ERRORS.RESTART_REQUIRED ||
+        t === CONFIG.ERRORS.HARD_REBOOT ||
+        t === CONFIG.ERRORS.SERVER_BUG ||
+        t === CONFIG.ERRORS.SERVER_SMALL_VIRUS
+      );
+      if (isTerminalType) {
+        if (!Array.isArray(this.scannedPins)) this.scannedPins = [];
+        const existing = this.scannedPins.find(e => e.rackId === rack.id);
+        if (existing) {
+          existing.code = rack.code;
+          existing.type = t;
+        } else {
+          this.scannedPins.push({ rackId: rack.id, code: rack.code, type: t });
+        }
+        this.pruneScannedPins();
+        this.updateBuffDisplay();
+      }
+    }
+
+    // Boss 4 Phase 2: Administrator Permission PIN Scan
+    const activeBoss = this.activeBoss || this.bugBoss;
+    if (activeBoss && activeBoss.isAlive && activeBoss instanceof CorruptedFileBoss && activeBoss.phase === 'ADMIN_PIN_SCAN') {
+      activeBoss.registerAdminPinScan(rack, this);
+    }
+    return true;
+  }
+
+  scanRackOrTriLink(primaryRack) {
+    if (!primaryRack) return [];
+    const scanned = [];
+    if (this.recordScannedPin(primaryRack)) {
+      scanned.push(primaryRack);
+    }
+
+    if (this.player?.hasTriLink) {
+      const activeBoss = this.activeBoss || this.bugBoss;
+      const isBoss4Admin = Boolean(activeBoss && activeBoss.isAlive && activeBoss instanceof CorruptedFileBoss && activeBoss.phase === 'ADMIN_PIN_SCAN');
+      const maxRange = 460;
+      const candidates = this.racks
+        .filter(r => r && r !== primaryRack && !r.isDestroyed && !r.isDecoy && !(r.isFailing && r.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT))
+        .map(r => {
+          const dist = this.getDistanceToRack(r);
+          let priority = 3;
+          if (isBoss4Admin && activeBoss.adminTargetRackIds.has(r.id) && !activeBoss.scannedAdminRackIds.has(r.id)) {
+            priority = 0;
+          } else if (r.isFailing && r.error && !r.error.hasBeenInspected) {
+            priority = 1;
+          } else if (r.isFailing) {
+            priority = 2;
+          }
+          return { rack: r, dist, priority };
+        })
+        .filter(item => item.dist <= maxRange)
+        .sort((a, b) => (a.priority !== b.priority) ? (a.priority - b.priority) : (a.dist - b.dist));
+
+      for (const item of candidates) {
+        if (scanned.length >= 3) break;
+        if (this.recordScannedPin(item.rack)) {
+          scanned.push(item.rack);
+          this.particles.spawnSparks(item.rack.x + item.rack.width / 2, item.rack.y + item.rack.height / 2, 16, '#a855f7');
+        }
+      }
+
+      if (scanned.length > 1) {
+        const ids = scanned.map(r => `${r.id}[${r.code}]`).join(', ');
+        this.showTemporaryToast(`🔱 TRI-LINK SCANNED ${scanned.length} SERVERS: ${ids}`, '🔱');
+      }
+    }
+    return scanned;
+  }
+
+  grabWiresOrTriLink(primaryRack) {
+    if (!primaryRack || !primaryRack.isFailing || primaryRack.isDestroyed) return false;
+    const isWireFault = (r) => r && r.isFailing && !r.isDestroyed && (
+      r.error?.type === CONFIG.ERRORS.RUN_WIRE ||
+      r.error?.type === CONFIG.ERRORS.CABLE_DISCONNECT ||
+      r.error?.type === CONFIG.ERRORS.CHAIN_WIRES ||
+      r.error?.type === CONFIG.ERRORS.MULTI_CABLE_CHAIN
+    );
+    if (!isWireFault(primaryRack)) return false;
+
+    const maxCarry = this.player?.hasTriLink ? 3 : 1;
+    const createCableForRack = (r) => {
+      if (r.error?.type === CONFIG.ERRORS.CHAIN_WIRES || r.error?.type === CONFIG.ERRORS.MULTI_CABLE_CHAIN) {
+        return new MultiHopCable(r, r.error.hops);
+      }
+      const partner = r.error.partnerRack || r.error.targetRack;
+      return new PatchCable(r, partner);
+    };
+
+    const existing = this.getAllActiveCables();
+    const alreadyCarryingId = (id) => this.getAllActiveCables().some(c => c.sourceRack?.id === id);
+
+    const grabbed = [];
+    if (existing.length < maxCarry && !alreadyCarryingId(primaryRack.id)) {
+      const cable = createCableForRack(primaryRack);
+      if (!this.activeCable) this.activeCable = cable;
+      else this.extraCables.push(cable);
+      grabbed.push({ rack: primaryRack, cable });
+      this.particles.spawnSparks(primaryRack.x + primaryRack.width / 2, primaryRack.y + primaryRack.height / 2, 16, '#ffaa00');
+    }
+
+    // Tri-Link: automatically grab up to 3 closest cable-fault wires simultaneously!
+    if (this.player?.hasTriLink && this.getAllActiveCables().length < maxCarry) {
+      const candidates = this.racks
+        .filter(r => r !== primaryRack && isWireFault(r) && !alreadyCarryingId(r.id))
+        .map(r => ({ rack: r, dist: this.getDistanceToRack(r) }))
+        .filter(item => item.dist <= 480)
+        .sort((a, b) => a.dist - b.dist);
+
+      for (const item of candidates) {
+        if (this.getAllActiveCables().length >= maxCarry) break;
+        const cable = createCableForRack(item.rack);
+        if (!this.activeCable) this.activeCable = cable;
+        else this.extraCables.push(cable);
+        grabbed.push({ rack: item.rack, cable });
+        this.particles.spawnSparks(item.rack.x + item.rack.width / 2, item.rack.y + item.rack.height / 2, 18, '#a855f7');
+      }
+    }
+
+    if (grabbed.length === 0) return false;
+    this.sound.playGrab();
+    this.updateObjectiveUI();
+    this.updateBuffDisplay();
+
+    const totalCarried = this.getAllActiveCables().length;
+    if (totalCarried > 1) {
+      const summary = grabbed.map(g => {
+        const t = g.cable instanceof MultiHopCable ? g.cable.getCurrentTargetRack()?.id : g.cable.targetRack?.id;
+        return `${g.rack.id}➔${t || '?'}`;
+      }).join(' | ');
+      this.showTemporaryToast(`🔱 TRI-LINK REEL (${totalCarried}/3 WIRES): ${summary}`, '🔱');
+    } else {
+      const first = grabbed[0];
+      if (first.cable instanceof MultiHopCable) {
+        const target = first.cable.getCurrentTargetRack();
+        this.showTemporaryToast(`🔌 CHAIN WIRE GRABBED (1/${first.rack.error.hops.length - 1}) ➔ RUN TO ${target?.id}!`, '⛓️');
+      } else {
+        const partner = first.cable.targetRack;
+        this.showTemporaryToast(`🔌 WIRE GRABBED FROM ${first.rack.id} ➔ RUN TO ${partner?.id || 'PARTNER NODE'}!`, '🔌');
+      }
+    }
+    return true;
+  }
+
+  startBoss4TerminalHold(station) {
+    const boss = this.activeBoss || this.bugBoss;
+    if (!boss || !boss.isAlive || !(boss instanceof CorruptedFileBoss) || boss.phase !== 'TERMINAL_HOLD') return false;
+    this.terminalHoldMode = 'BOSS4';
+    this.terminalHoldStation = station;
+    this.terminalHoldRequired = boss.terminalHoldRequired || 10.0;
+    this.terminalHoldTime = boss.terminalHoldProgress || 0;
+    this.showTemporaryToast('🙂 EXECUTING CORRUPT_SYS.EXE — KEEP HOLDING [E] AT TERMINAL FOR 10 SECONDS!', '⌨️');
+    return true;
+  }
+
+  processSentryBatchAtTerminal(station) {
+    if (!this.player?.hasPatchDrone) return false;
+    this.pruneScannedPins();
+    if (!this.scannedPins || this.scannedPins.length === 0) return false;
+
+    const sx = station.x + station.width / 2;
+    const sy = station.y + station.height / 2;
+    const bonus = (this.activeSynergies?.netops >= 1) ? 30 : 0;
+
+    let authFixed = 0;
+    let shutdownFixed = 0;
+    const rebootRacks = [];
+    const remainingPins = [];
+
+    for (const entry of this.scannedPins) {
+      const rack = this.racks.find(r => r.id === entry.rackId);
+      if (!rack || rack.isDestroyed || !rack.isFailing || !rack.error) continue;
+      const t = rack.error.type;
+      if (t === CONFIG.ERRORS.ACCESS_DENIED || t === CONFIG.ERRORS.AUTH_LOCKOUT || t === CONFIG.ERRORS.PHANTOM_GLITCH) {
+        const isGlitch = t === CONFIG.ERRORS.PHANTOM_GLITCH;
+        rack.resolveError();
+        const amount = (isGlitch ? 90 : 75) + bonus;
+        this.addCredits(amount);
+        this.particles.spawnSparks(rack.x + rack.width / 2, rack.y + rack.height / 2, 24, '#00ff9d');
+        if (this.activeCodeMemo?.rackId === rack.id) {
+          this.activeCodeMemo = null;
+          if (this.memoCodeVal) this.memoCodeVal.textContent = '--';
+        }
+        authFixed++;
+      } else if (t === CONFIG.ERRORS.SERVER_BUG || t === CONFIG.ERRORS.SERVER_SMALL_VIRUS) {
+        if (!rack.isShutdown) {
+          this.shutdownServerNode(rack.id, true);
+          shutdownFixed++;
+        }
+      } else if (t === CONFIG.ERRORS.RESTART_REQUIRED || t === CONFIG.ERRORS.HARD_REBOOT) {
+        if (rack.error.hasBeenInspected) {
+          rebootRacks.push(rack);
+          remainingPins.push(entry);
+        }
+      }
+    }
+
+    this.scannedPins = remainingPins;
+    this.updateBuffDisplay();
+
+    if (authFixed > 0 || shutdownFixed > 0) {
+      this.sound.playTerminalSuccess();
+      this.particles.spawnSparks(sx, sy, 36, '#00ff9d');
+    }
+
+    if (rebootRacks.length > 0) {
+      this.terminalHoldMode = 'SENTRY_REBOOT';
+      this.terminalHoldTime = 0;
+      this.terminalHoldRequired = 2.5;
+      this.terminalHoldStation = station;
+      this.terminalBatchRebootRacks = rebootRacks;
+      const prefix = (authFixed + shutdownFixed > 0) ? `FIXED ${authFixed + shutdownFixed} NODE(S) & ` : '';
+      this.showTemporaryToast(`🛸 SENTRY BATCH: ${prefix}HOLD [E] (2.5s) TO SHUT DOWN & REBOOT ${rebootRacks.length} SCANNED SERVER(S)!`, '🛸');
+      return true;
+    }
+
+    if (authFixed > 0 || shutdownFixed > 0) {
+      const parts = [];
+      if (authFixed > 0) parts.push(`${authFixed} AUTH OVERRIDE(S) RESOLVED`);
+      if (shutdownFixed > 0) parts.push(`${shutdownFixed} BUG/VIRUS BREAKER(S) SHUT DOWN`);
+      this.showTemporaryToast(`🛸 SENTRY AUTO-BATCH COMPLETE: ${parts.join(' + ')}!`, '🛸');
+      this.updateObjectiveUI();
+      return true;
+    }
+
+    return false;
+  }
+
+  // ==========================================================================
   // Interactions: Grab Cable, Plug In, Read PIN, Replace Server, or Open Kiosks
   // ==========================================================================
   handleInteractKey() {
@@ -11042,73 +13770,8 @@ class Game {
         return;
       }
       if (minSouthDist === dCloset) {
-        const boss = this.activeBoss || this.bugBoss;
-        if (boss && boss.isAlive) {
-          if (boss instanceof BugBoss) {
-            if (!(this.activeCable instanceof RestraintRope)) {
-              if (this.activeCable && !(this.activeCable instanceof RestraintRope)) {
-                this.dropActiveCable();
-              }
-              this.activeCable = new RestraintRope(this.suppliesCloset, boss);
-              this.sound.playCabinetOpen();
-              this.sound.playGrab();
-              this.particles.spawnSparks(this.suppliesCloset.x + this.suppliesCloset.width / 2, this.suppliesCloset.y + this.suppliesCloset.height / 2, 45, '#f59e0b');
-              this.showTemporaryToast('🪢 HEAVY RESTRAINT ROPE RETRIEVED FROM SUPPLIES CLOSET! CIRCLE BUG BOSS TO WRAP IT!', '🪢');
-              this.updateObjectiveUI();
-              this.updateBossHUD();
-              return;
-            }
-          } else if (boss instanceof ThermalGolemBoss) {
-            if (!this.hasFireExtinguisher) {
-              this.hasFireExtinguisher = true;
-              this.hasCryoCanister = true;
-              this.sound.playCabinetOpen();
-              this.particles.spawnSparks(this.suppliesCloset.x + this.suppliesCloset.width / 2, this.suppliesCloset.y + this.suppliesCloset.height / 2, 35, '#ff5500');
-              this.showTemporaryToast('🧯 FIRE EXTINGUISHER EQUIPPED! HOLD [E] NEAR DAEMON OR BURNING SERVERS TO EXTINGUISH FLAMES!', '🧯');
-              this.updateBossHUD();
-              return;
-            }
-          } else if (boss instanceof GlitchedSpriteBoss) {
-            if (this.emergencyCannonCooldown > 0) {
-              const secs = Math.ceil(this.emergencyCannonCooldown);
-              this.sound.playTerminalFail();
-              this.showTemporaryToast(`⏳ EMERGENCY AMMO DISPENSER RECHARGING: ${secs}s REMAINING!`, '⏳');
-              return;
-            }
-            this.cannonCharges = (this.cannonCharges || 0) + 1;
-            this.emergencyCannonCooldown = CONFIG.CANNON.EMERGENCY_COOLDOWN ?? 30.0;
-            this.sound.playCabinetOpen();
-            this.sound.playPowerup();
-            this.particles.spawnSparks(this.suppliesCloset.x + this.suppliesCloset.width / 2, this.suppliesCloset.y + this.suppliesCloset.height / 2, 45, '#00f3ff');
-            this.showTemporaryToast(`🎯 EMERGENCY KINETIC CANNON CHARGE RETRIEVED! (${this.cannonCharges} ARMED) // NEXT AVAILABLE IN 30s!`, '🎯');
-            this.updateBuffDisplay();
-            this.updateObjectiveUI();
-            this.updateBossHUD();
-            return;
-          } else {
-            // Extensible Catalog Boss
-            if (!(this.activeCable instanceof ContainmentWire)) {
-              if (this.activeCable && !(this.activeCable instanceof ContainmentWire)) {
-                this.dropActiveCable();
-              }
-              this.activeCable = new ContainmentWire(this.suppliesCloset, boss);
-              this.sound.playCabinetOpen();
-              this.sound.playGrab();
-              this.particles.spawnSparks(this.suppliesCloset.x + this.suppliesCloset.width / 2, this.suppliesCloset.y + this.suppliesCloset.height / 2, 45, '#00ff9d');
-              this.showTemporaryToast(`👑 ${boss.restraintName} RETRIEVED FROM SUPPLIES CLOSET!`, '👑');
-              this.updateObjectiveUI();
-              this.updateBossHUD();
-              return;
-            }
-          }
-        }
-
-        if (!this.hasFireExtinguisher && this.racks.some(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT)) {
-          this.hasFireExtinguisher = true;
-          this.hasCryoCanister = true;
-          this.sound.playCabinetOpen();
-          this.particles.spawnSparks(this.suppliesCloset.x + this.suppliesCloset.width / 2, this.suppliesCloset.y + this.suppliesCloset.height / 2, 35, '#ff5500');
-          this.showTemporaryToast('🧯 FIRE EXTINGUISHER EQUIPPED! HOLD [E] NEAR BURNING SERVERS TO EXTINGUISH FLAMES!', '🧯');
+        if (this.hasClosetGearEquipped()) {
+          this.returnClosetGear();
           return;
         }
         this.openSuppliesModal();
@@ -11123,6 +13786,18 @@ class Game {
       if (distToHost <= 120) {
         if (activeBoss instanceof BugBoss) {
           this.showTemporaryToast('⚠️ ANOMALY EPICENTER! RETRIEVE HEAVY RESTRAINT ROPE AT THE SOUTH SUPPLIES CLOSET!', '🪢');
+          return;
+        } else if (activeBoss instanceof CorruptedFileBoss) {
+          if (activeBoss.phase === 'TERMINAL_HOLD') {
+            this.showTemporaryToast('🙂 PHASE 1: HOLD [E] FOR 10s AT THE NOC TERMINAL OR PORTABLE TERMINAL!', '⌨️');
+          } else if (activeBoss.phase === 'ADMIN_PIN_SCAN') {
+            this.showTemporaryToast(`🔑 PHASE 2: SCAN 5 HIGHLIGHTED SERVERS (${activeBoss.scannedAdminRackIds.size}/5) FOR ADMIN PERMISSION!`, '🔑');
+          } else {
+            this.showTemporaryToast('🪢 PHASE 3: RETRIEVE HEAVY ROPE AT SUPPLIES CLOSET & WRAP CORRUPTED FILE 3x!', '🪢');
+          }
+          return;
+        } else if (activeBoss instanceof TrojanHorseBoss) {
+          this.showTemporaryToast('🐴 TROJAN HORSE BREACH! GRAB FIREWALL CHARGES AT SUPPLIES CLOSET & PRESS [R] TO BLOCK CHARGES!', '🔥');
           return;
         } else if (activeBoss instanceof ThermalGolemBoss) {
           this.showTemporaryToast('⚠️ BOSS EMERGENCE POINT! RETRIEVE FIRE EXTINGUISHER FROM THE SOUTH SUPPLIES CLOSET!', '🧯');
@@ -11145,6 +13820,12 @@ class Game {
       if (boss && boss.isAlive) {
         if (boss instanceof BugBoss) {
           this.showTemporaryToast('⚠️ ANOMALY EPICENTER! RETRIEVE HEAVY RESTRAINT ROPE AT THE SOUTH SUPPLIES CLOSET!', '🪢');
+          return;
+        } else if (boss instanceof CorruptedFileBoss) {
+          this.showTemporaryToast('🙂 CORRUPTED FILE GROUND ZERO! FOLLOW THE 3-PHASE EXECUTION PROTOCOL!', '🙂');
+          return;
+        } else if (boss instanceof TrojanHorseBoss) {
+          this.showTemporaryToast('🐴 TROJAN HORSE GROUND ZERO! DEPLOY FIREWALLS [R] TO INTERCEPT ITS CHARGES!', '🔥');
           return;
         } else if (boss instanceof ThermalGolemBoss) {
           this.showTemporaryToast('⚠️ BOSS EMERGENCE POINT! RETRIEVE FIRE EXTINGUISHER FROM THE SOUTH SUPPLIES CLOSET!', '🧯');
@@ -11176,115 +13857,134 @@ class Game {
       return;
     }
 
-    // 4. Patch Cable Snapping & Connection:
-    if (this.activeCable) {
-      if (this.activeCable instanceof MultiHopCable) {
-        const target = this.activeCable.getCurrentTargetRack();
-        if (target && nearRack.id === target.id) {
-          const isDone = this.activeCable.advanceHop(nearRack);
-          if (!isDone) {
-            this.sound.playBusHop();
-            this.particles.spawnSparks(nearRack.x + nearRack.width / 2, nearRack.y + nearRack.height / 2, 22, '#00ff9d');
-            const nextTarget = this.activeCable.getCurrentTargetRack();
-            this.showTemporaryToast(`🔌 HOP LINKED (${this.activeCable.currentHopIndex}/${this.activeCable.hops.length - 1}) ➔ NEXT: ${nextTarget?.id}`);
-            this.updateObjectiveUI();
-          } else {
-            this.connectedCables.push(this.activeCable);
-            this.activeCable.sourceRack.resolveError();
-            this.sound.playPlugSuccess();
-            this.particles.spawnSparks(nearRack.x + nearRack.width / 2, nearRack.y + nearRack.height / 2, 45, '#00ff9d');
-            const totalNodes = this.activeCable.hops.length;
-            const reward = 30 + (totalNodes * 20); // 3 nodes: 90⚡, 8 nodes: 190⚡
-            this.addCredits(reward, `+${reward} ⚡ MULTI-NODE BUS RESTORED (${totalNodes} NODES)`);
-            this.activeCable = null;
-            this.updateObjectiveUI();
+    // 4. Patch Cable Snapping & Connection (supports up to 3 simultaneous Tri-Link cables!):
+    const carriedCables = this.getAllActiveCables();
+    if (carriedCables.length > 0) {
+      // 4a. Check if nearRack is the destination target for ANY carried PatchCable or MultiHopCable
+      for (const cable of carriedCables) {
+        if (cable instanceof MultiHopCable) {
+          const target = cable.getCurrentTargetRack();
+          if (target && nearRack.id === target.id) {
+            const isDone = cable.advanceHop(nearRack);
+            if (!isDone) {
+              this.sound.playBusHop();
+              this.particles.spawnSparks(nearRack.x + nearRack.width / 2, nearRack.y + nearRack.height / 2, 22, '#00ff9d');
+              const nextTarget = cable.getCurrentTargetRack();
+              this.showTemporaryToast(`🔌 HOP LINKED (${cable.currentHopIndex}/${cable.hops.length - 1}) ➔ NEXT: ${nextTarget?.id}`);
+              this.updateObjectiveUI();
+            } else {
+              this.connectedCables.push(cable);
+              cable.sourceRack.resolveError();
+              this.sound.playPlugSuccess();
+              this.particles.spawnSparks(nearRack.x + nearRack.width / 2, nearRack.y + nearRack.height / 2, 45, '#00ff9d');
+              const totalNodes = cable.hops.length;
+              const reward = 30 + (totalNodes * 20);
+              this.addCredits(reward, `+${reward} ⚡ MULTI-NODE BUS RESTORED (${totalNodes} NODES)`);
+              this.removeCarriedCable(cable);
+              this.updateObjectiveUI();
+            }
+            return;
           }
-        } else if (nearRack.id === this.activeCable.sourceRack.id) {
-          this.dropActiveCable();
+        } else if (cable instanceof PatchCable) {
+          if (cable.targetRack && nearRack.id === cable.targetRack.id) {
+            cable.connect(nearRack);
+            this.connectedCables.push(cable);
+            cable.sourceRack.resolveError();
+            nearRack.isTargetDestination = false;
+
+            this.sound.playPlugSuccess();
+            this.particles.spawnSparks(nearRack.x + nearRack.width / 2, nearRack.y + nearRack.height / 2, 28, '#00ff9d');
+            this.addCredits(60, '+60 ⚡ RUN WIRE LINK RESTORED');
+
+            this.removeCarriedCable(cable);
+            this.updateObjectiveUI();
+            return;
+          }
         }
-        return;
+      }
+
+      // 4b. ContainmentWire / RestraintRope / RackRestraintRope handling
+      if (this.activeCable instanceof RackRestraintRope) {
+        const anyCorrupted = this.racks.some(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE);
+        if (!anyCorrupted) {
+          this.dropActiveCable(true);
+        } else if (nearRack.isFailing && nearRack.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE) {
+          this.showTemporaryToast(`🪢 CIRCLE ${nearRack.id} ONE FULL LOOP (360°) TO EXECUTE CORRUPTED FILE!`, '🪢');
+          return;
+        } else {
+          this.showTemporaryToast('⚠️ HEAVY EXECUTION ROPE IN HAND! CIRCLE A CORRUPTED SERVER OR PRESS [Q] TO DROP!', '🪢');
+          return;
+        }
       } else if (this.activeCable instanceof ContainmentWire) {
         const boss = this.activeBoss || this.bugBoss;
         if (!boss || !boss.isAlive) {
-          // Boss is defeated - auto reel in the obsolete tether and proceed to interact with nearRack!
           this.dropActiveCable(true);
-          this.activeCable = null;
         } else {
-          this.showTemporaryToast('⚠️ RESTRAINT TETHER CANNOT BE PLUGGED INTO SERVERS!');
+          this.showTemporaryToast('⚠️ RESTRAINT TETHER CANNOT BE PLUGGED INTO SERVERS! PRESS [Q] TO DROP.', '🪢');
           return;
         }
-      } else if (this.activeCable instanceof PatchCable) {
-        if (nearRack.id === this.activeCable.targetRack.id) {
-          this.activeCable.connect(nearRack);
-          this.connectedCables.push(this.activeCable);
-          this.activeCable.sourceRack.resolveError();
-          nearRack.isTargetDestination = false;
-
-          this.sound.playPlugSuccess();
-          this.particles.spawnSparks(nearRack.x + nearRack.width / 2, nearRack.y + nearRack.height / 2, 28, '#00ff9d');
-          this.addCredits(60, '+60 ⚡ RUN WIRE LINK RESTORED');
-
-          this.activeCable = null;
-          this.updateObjectiveUI();
-        } else if (nearRack.id === this.activeCable.sourceRack.id) {
-          this.dropActiveCable();
+      } else {
+        // 4c. Tri-Link: allow picking up additional cables from other failing wire racks (up to 3 total)
+        const isWireFault = nearRack.isFailing && (
+          nearRack.error?.type === CONFIG.ERRORS.RUN_WIRE ||
+          nearRack.error?.type === CONFIG.ERRORS.CABLE_DISCONNECT ||
+          nearRack.error?.type === CONFIG.ERRORS.CHAIN_WIRES ||
+          nearRack.error?.type === CONFIG.ERRORS.MULTI_CABLE_CHAIN
+        );
+        const alreadyFromHere = carriedCables.some(c => c.sourceRack?.id === nearRack.id);
+        if (isWireFault && !alreadyFromHere && this.player?.hasTriLink && carriedCables.length < 3) {
+          this.grabWiresOrTriLink(nearRack);
+          return;
         }
-        return;
+        if (alreadyFromHere) {
+          this.dropActiveCable();
+          return;
+        }
+        // Only block fall-through if this is another wire fault we can't pick up;
+        // allow falling through so the player can scan PINs, reboots, bugs, viruses, or Admin PINs while carrying a wire!
+        if (isWireFault) {
+          return;
+        }
       }
     }
 
-    // 5. Grab Cable from failing rack (Run Wire / Single Cable):
-    if (nearRack.isFailing && (nearRack.error?.type === CONFIG.ERRORS.RUN_WIRE || nearRack.error?.type === CONFIG.ERRORS.CABLE_DISCONNECT)) {
-      const partner = nearRack.error.partnerRack || nearRack.error.targetRack;
-      this.activeCable = new PatchCable(nearRack, partner);
-      this.sound.playGrab();
-      this.particles.spawnSparks(nearRack.x + nearRack.width / 2, nearRack.y + nearRack.height / 2, 12, '#ffaa00');
-      this.showTemporaryToast(`🔌 WIRE GRABBED FROM ${nearRack.id} ➔ RUN TO ${partner?.id || 'PARTNER NODE'}!`, '🔌');
-      this.updateObjectiveUI();
+    // 5 & 6. Grab Cable(s) from failing rack (Run Wire / Single Cable / Chain Wires — Tri-Link grabs up to 3!):
+    if (nearRack.isFailing && (
+      nearRack.error?.type === CONFIG.ERRORS.RUN_WIRE ||
+      nearRack.error?.type === CONFIG.ERRORS.CABLE_DISCONNECT ||
+      nearRack.error?.type === CONFIG.ERRORS.CHAIN_WIRES ||
+      nearRack.error?.type === CONFIG.ERRORS.MULTI_CABLE_CHAIN
+    )) {
+      this.grabWiresOrTriLink(nearRack);
       return;
     }
 
-    // 6. Grab Multi-Drop Cable from failing bus rack (Chain Wires: 3 to 5 servers):
-    if (nearRack.isFailing && (nearRack.error?.type === CONFIG.ERRORS.CHAIN_WIRES || nearRack.error?.type === CONFIG.ERRORS.MULTI_CABLE_CHAIN)) {
-      this.activeCable = new MultiHopCable(nearRack, nearRack.error.hops);
-      this.sound.playGrab();
-      this.particles.spawnSparks(nearRack.x + nearRack.width / 2, nearRack.y + nearRack.height / 2, 16, '#00ff9d');
-      const target = this.activeCable.getCurrentTargetRack();
-      this.showTemporaryToast(`🔌 CHAIN WIRE GRABBED (1/${nearRack.error.hops.length - 1}) ➔ RUN TO ${target?.id}!`, '⛓️');
-      this.updateObjectiveUI();
+    // 6.5. Corrupted File Rack Error (unlocked after Boss 4): requires Heavy Execution Rope wrap!
+    if (nearRack.isFailing && nearRack.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE) {
+      this.sound.playGlitchStatic?.();
+      this.particles.spawnSparks(nearRack.x + nearRack.width / 2, nearRack.y + nearRack.height / 2, 22, '#22c55e');
+      this.showTemporaryToast(`🙂 CORRUPTED FILE AT ${nearRack.id}! RETRIEVE HEAVY ROPE AT SUPPLIES CLOSET & WRAP 1 FULL CIRCLE AROUND THIS SERVER!`, '🪢');
       return;
     }
 
     // 7. Hold interaction tap notifications:
     if (nearRack.isFailing && (nearRack.error?.type === CONFIG.ERRORS.RESTART_REQUIRED || nearRack.error?.type === CONFIG.ERRORS.HARD_REBOOT)) {
       if (nearRack.isShutdown && nearRack.rebootAllowed) {
-        this.showTemporaryToast('⚙️ HOLD [E] FOR 5 SECONDS TO REBOOT & TURN ON SERVER', '⚡');
+        this.showTemporaryToast('⚙️ HOLD [E] FOR 3 SECONDS TO REBOOT & TURN ON SERVER', '⚡');
       } else {
-        if (nearRack.error) nearRack.error.hasBeenInspected = true;
-        this.activeCodeMemo = { rackId: nearRack.id, code: nearRack.code };
-        if (this.memoCodeVal) this.memoCodeVal.textContent = `${nearRack.id}: ${nearRack.code}`;
-        if (this.terminalSelect) {
-          this.terminalSelect.value = nearRack.id;
-          this.updateTerminalSelectionFeedback();
-        }
-        this.sound.playTerminalFail();
-        this.showTemporaryToast(`🛑 RESTART REQUIRED: PIN [${nearRack.code}] SCANNED ➔ GO TO NOC TERMINAL & PULL SWITCH TO SHUT DOWN FIRST!`, '🛑');
+        this.scanRackOrTriLink(nearRack);
+        this.sound.playKey();
+        this.particles.spawnSparks(nearRack.x + nearRack.width / 2, nearRack.y + nearRack.height / 2, 14, '#00f3ff');
+        this.showTemporaryToast(`⚡ POWER ERROR SCANNED AT ${nearRack.id} ➔ HOLD AT NOC TERMINAL FOR 3s TO FIX POWER!`, '⚡');
       }
-      this.sound.playKey();
       return;
     }
     if (nearRack.isFailing && nearRack.error?.type === CONFIG.ERRORS.SERVER_BUG) {
       if (nearRack.isShutdown) {
         this.showTemporaryToast('🐛 HOLD [E] FOR 1.5s TO TAKE BUG OUT, THEN SQUISH IT!', '🐛');
       } else {
-        if (nearRack.error) nearRack.error.hasBeenInspected = true;
-        this.activeCodeMemo = { rackId: nearRack.id, code: nearRack.code };
-        if (this.memoCodeVal) this.memoCodeVal.textContent = `${nearRack.id}: ${nearRack.code}`;
-        if (this.terminalSelect) {
-          this.terminalSelect.value = nearRack.id;
-          this.updateTerminalSelectionFeedback();
-        }
-        this.showTemporaryToast(`🛑 SERVER BUG: PIN [${nearRack.code}] SCANNED ➔ SHUT DOWN OR USE REDIRECT POWER AT TERMINAL!`, '🛑');
+        this.scanRackOrTriLink(nearRack);
+        this.showTemporaryToast(`🐛 ${nearRack.id} BUG FAULT SCANNED ➔ CLICK AT NOC TERMINAL TO SHUT DOWN!`, '🐛');
       }
       this.sound.playKey();
       return;
@@ -11293,14 +13993,8 @@ class Game {
       if (nearRack.isShutdown) {
         this.showTemporaryToast('🧪 HOLD [E] FOR 2.5s TO DISINFECT VIRUS SLIME', '🦠');
       } else {
-        if (nearRack.error) nearRack.error.hasBeenInspected = true;
-        this.activeCodeMemo = { rackId: nearRack.id, code: nearRack.code };
-        if (this.memoCodeVal) this.memoCodeVal.textContent = `${nearRack.id}: ${nearRack.code}`;
-        if (this.terminalSelect) {
-          this.terminalSelect.value = nearRack.id;
-          this.updateTerminalSelectionFeedback();
-        }
-        this.showTemporaryToast(`🛑 VIRUS SLIME: PIN [${nearRack.code}] SCANNED ➔ TYPE AT TERMINAL TO SHUT DOWN FIRST!`, '🛑');
+        this.scanRackOrTriLink(nearRack);
+        this.showTemporaryToast(`🦠 ${nearRack.id} VIRUS FAULT SCANNED ➔ CLICK AT NOC TERMINAL TO SHUT DOWN!`, '🦠');
       }
       this.sound.playKey();
       return;
@@ -11311,7 +14005,7 @@ class Game {
       } else {
         this.sound.playTerminalFail();
         this.particles.spawnSparks(nearRack.x + nearRack.width / 2, nearRack.y + nearRack.height / 2, 25, '#ff5500');
-        this.showTemporaryToast(`🔥 ${nearRack.id} IS ENGULFED IN FLAMES! SENSORS ARE MELTED (CANNOT SCAN EVEN WITH HEX DECODER) ➔ RETRIEVE FIRE EXTINGUISHER FROM SUPPLIES CLOSET!`, '🔥');
+        this.showTemporaryToast(`🔥 ${nearRack.id} IS ENGULFED IN FLAMES! SENSORS ARE MELTED ➔ RETRIEVE FIRE EXTINGUISHER FROM SUPPLIES CLOSET!`, '🔥');
       }
       return;
     }
@@ -11320,58 +14014,79 @@ class Game {
     if (nearRack.isDecoy) {
       this.sound.playGlitchStatic();
       this.particles.spawnSparks(nearRack.x + nearRack.width / 2, nearRack.y + nearRack.height / 2, 22, '#c084fc');
-      this.showTemporaryToast('⚠️ HOLOGRAM DECOY DETECTED! CORRUPT PIN REJECTED — SCAN REAL SERVER!', '👻');
+      this.showTemporaryToast('⚠️ HOLOGRAM DECOY DETECTED! SCAN REAL SERVER!', '👻');
       return;
     }
 
-    // 9. ALL SERVERS: Selecting any server rack scans and copies its PIN!
-    if (nearRack.error && (nearRack.error.type === CONFIG.ERRORS.ACCESS_DENIED || nearRack.error.type === CONFIG.ERRORS.AUTH_LOCKOUT || nearRack.error.type === CONFIG.ERRORS.PHANTOM_GLITCH)) {
-      nearRack.error.hasBeenInspected = true;
-    }
-
-    this.activeCodeMemo = { rackId: nearRack.id, code: nearRack.code };
-    if (this.memoCodeVal) {
-      this.memoCodeVal.textContent = `${nearRack.id}: ${nearRack.code}`;
-    }
-    if (this.terminalSelect) {
-      this.terminalSelect.value = nearRack.id;
-      this.updateTerminalSelectionFeedback();
-    }
+    // 9. Scan Server Rack (No 4-digit PIN displayed; Tri-Link scans up to 3 closest; healthy racks show upgrade prompt):
+    const activeBossForAdmin = this.activeBoss || this.bugBoss;
+    const wasAdminPinTarget = Boolean(
+      activeBossForAdmin?.isAlive && activeBossForAdmin instanceof CorruptedFileBoss &&
+      activeBossForAdmin.phase === 'ADMIN_PIN_SCAN' && activeBossForAdmin.adminTargetRackIds.has(nearRack.id)
+    );
+    const scannedList = this.scanRackOrTriLink(nearRack);
     this.sound.playKey();
     this.particles.spawnSparks(nearRack.x + nearRack.width / 2, nearRack.y + nearRack.height / 2, 14, '#00ff9d');
 
-    if (nearRack.isFailing && (nearRack.error?.type === CONFIG.ERRORS.ACCESS_DENIED || nearRack.error?.type === CONFIG.ERRORS.AUTH_LOCKOUT || nearRack.error?.type === CONFIG.ERRORS.PHANTOM_GLITCH)) {
-      this.showTemporaryToast(`SCANNED AUTHENTIC ${nearRack.id} // PIN: [${nearRack.code}] ➔ ENTER AT NOC DESK!`, '🔐');
-      this.updateObjectiveUI();
-    } else {
-      this.showTemporaryToast(`SCANNED ${nearRack.id} // PIN: [${nearRack.code}] SAVED TO COMS LOG`);
+    if (scannedList.length <= 1 && !wasAdminPinTarget) {
+      if (nearRack.isFailing && (nearRack.error?.type === CONFIG.ERRORS.ACCESS_DENIED || nearRack.error?.type === CONFIG.ERRORS.AUTH_LOCKOUT || nearRack.error?.type === CONFIG.ERRORS.PHANTOM_GLITCH)) {
+        this.showTemporaryToast(`🔑 PIN ERROR SCANNED AT ${nearRack.id} ➔ CLICK OR PRESS [E] AT NOC TERMINAL TO FIX!`, '🔐');
+        this.updateObjectiveUI();
+      } else if (nearRack.isUpgraded) {
+        this.showTemporaryToast(`★ ${nearRack.id} ALREADY UPGRADED (-40% FAULT CHANCE | +5s FAULT BUFFER)`, '★');
+      } else {
+        const cost = CONFIG.RACKS.UPGRADE_COST ?? 50;
+        const req = CONFIG.RACKS.UPGRADE_HOLD_TIME ?? 15.0;
+        if (this.credits < cost) {
+          this.sound.playTerminalFail();
+          this.showTemporaryToast(`❌ NEED ${cost} ⚡ TO UPGRADE ${nearRack.id} (CURRENT: ${this.credits} ⚡)`, '⬆️');
+        } else {
+          this.showTemporaryToast(`⬆️ HOLD [E] OR CLICK FOR ${req.toFixed(0)}s WITHOUT STOPPING TO UPGRADE ${nearRack.id} (${cost} ⚡)`, '⬆️');
+        }
+      }
     }
   }
 
+  cancelRackUpgradeHold(playCancelSound = false) {
+    if (!this.upgradingRack && this.upgradeHoldTime <= 0) return;
+    if (playCancelSound && this.upgradeHoldTime > 0.3) {
+      this.sound?.playRebootCancel?.();
+    }
+    this.sound?.stopRebootCharge?.();
+    this.upgradingRack = null;
+    this.upgradeHoldTime = 0;
+  }
+
   dropActiveCable(silent = false) {
-    if (this.activeCable) {
-      if (this.activeCable instanceof ContainmentWire) {
-        const targetBoss = this.activeBoss || this.bugBoss;
-        if (targetBoss && targetBoss.isAlive) {
-          targetBoss.completedWraps = 0;
-          targetBoss.currentWrapAngle = 0;
-          targetBoss.wrapDirection = 0;
-          targetBoss.lastPlayerAngle = null;
-          this.updateBossHUD();
-        }
-      } else if (this.activeCable instanceof MultiHopCable) {
-        this.activeCable.hops.forEach(h => {
-          if (h.id !== this.activeCable.sourceRack.id) {
-            h.isTargetDestination = false;
+    const allCables = this.getAllActiveCables();
+    if (allCables.length > 0) {
+      for (const cable of allCables) {
+        if (cable instanceof ContainmentWire && !(cable instanceof RackRestraintRope)) {
+          const targetBoss = this.activeBoss || this.bugBoss;
+          if (targetBoss && targetBoss.isAlive) {
+            targetBoss.completedWraps = 0;
+            targetBoss.currentWrapAngle = 0;
+            targetBoss.wrapDirection = 0;
+            targetBoss.lastPlayerAngle = null;
+            this.updateBossHUD();
           }
-        });
-        if (this.activeCable.sourceRack?.error) {
-          this.activeCable.hops[1].isTargetDestination = true;
+        } else if (cable instanceof MultiHopCable) {
+          cable.hops.forEach(h => {
+            if (h.id !== cable.sourceRack.id) {
+              h.isTargetDestination = false;
+            }
+          });
+          if (cable.sourceRack?.error && cable.hops[1]) {
+            cable.hops[1].isTargetDestination = true;
+          }
         }
       }
       this.activeCable = null;
+      this.extraCables = [];
+      this.syncClosetGearSpeedPenalty();
+      this.updateBuffDisplay();
       if (!silent) {
-        this.showTemporaryToast('🔌 CABLE DROPPED / REELED IN');
+        this.showTemporaryToast('🔌 CABLE / ROPE DROPPED & REELED IN');
       }
     }
   }
@@ -11547,11 +14262,13 @@ class Game {
     this.particles.spawnSparks(toNode.x, toNode.y, 35, '#00f3ff');
     this.particles.spawnSparks(toNode.x, toNode.y, 25, '#ffffff');
 
-    // Smoothly re-anchor any trailing active patch cable so it doesn't snap
-    if (this.activeCable && Array.isArray(this.activeCable.nodes)) {
-      for (let i = 1; i < this.activeCable.nodes.length; i++) {
-        this.activeCable.nodes[i].x = this.player.x;
-        this.activeCable.nodes[i].y = this.player.y;
+    // Smoothly re-anchor all trailing active patch cables so they don't snap
+    for (const cable of this.getAllActiveCables()) {
+      if (cable && Array.isArray(cable.nodes)) {
+        for (let i = 1; i < cable.nodes.length; i++) {
+          cable.nodes[i].x = this.player.x;
+          cable.nodes[i].y = this.player.y;
+        }
       }
     }
 
@@ -11670,7 +14387,7 @@ class Game {
       return; // Hold player movement and error countdowns during countdown
     }
 
-    if (this.isPaused || this.isShopOpen || this.isTutorialOpen || this.isBossRewardOpen) return;
+    if (this.isPaused || this.isShopOpen || this.isTutorialOpen || this.isBossRewardOpen || this.isSuppliesModalOpen) return;
 
     // Interactive Tutorial Hook: freeze or advance tutorial
     if (this.interactiveTutorial?.isActive) {
@@ -11684,12 +14401,16 @@ class Game {
       }
     }
 
-    // While in bullet-time Cannon Aiming mode, EVERYTHING FREEZES!
+    // While in bullet-time Cannon Aiming or Firewall Aiming mode, EVERYTHING FREEZES!
     if (this.isCannonAiming) {
       this.aimAnimOffset = (this.aimAnimOffset + 35 * dt) % (CONFIG.CANNON.DOT_SPACING ?? 20);
       const wm = this.camera.toWorld(this.mouseScreenX, this.mouseScreenY);
       this.aimAngle = Math.atan2(wm.y - this.player.y, wm.x - this.player.x);
       return; // Racks, timers, movements completely frozen!
+    }
+    if (this.isFirewallAiming) {
+      this.updateFirewallAimFromCursor();
+      return; // World completely frozen while aiming Tactical Firewall!
     }
 
     // Tick puck glide timer
@@ -11748,17 +14469,29 @@ class Game {
 
     // Player Movement Physics (Disabled while docked at NOC keypad terminal)
     if (!this.isTerminalOpen) {
-      this.player.update(this.keys, dt, this.activeBuffs, isCannonPuck, this.sound, this.particles);
+      this.syncClosetGearSpeedPenalty();
+      const isCarryingHeavy = Boolean(
+        this.hasFireExtinguisher ||
+        this.hasCryoCanister ||
+        (this.activeCable instanceof RestraintRope)
+      );
+      const carrySpeedMult = isCarryingHeavy ? (CONFIG.SUPPLIES?.HEAVY_CARRY_SPEED_MULT ?? 0.70) : 1.0;
+      this.player.update(this.keys, dt, this.activeBuffs, isCannonPuck, this.sound, this.particles, carrySpeedMult);
 
-      // Super Reel: Magnetic port snap from +120px away!
-      if (this.player.hasSuperReel && this.activeCable && !this.activeCable.isConnected) {
-        const targetRack = this.activeCable instanceof MultiHopCable
-          ? this.activeCable.getCurrentTargetRack()
-          : this.activeCable.targetRack;
-        if (targetRack) {
-          const tDist = Math.hypot(this.player.x - (targetRack.x + targetRack.width / 2), this.player.y - (targetRack.y + targetRack.height / 2));
-          if (tDist <= 140) {
-            this.handleInteractKey();
+      // Super Reel: Magnetic port snap from +120px away (supports all Tri-Link carried cables!)
+      if (this.player.hasSuperReel) {
+        for (const cable of this.getAllActiveCables()) {
+          if (cable && !cable.isConnected && !(cable instanceof ContainmentWire)) {
+            const targetRack = cable instanceof MultiHopCable
+              ? cable.getCurrentTargetRack()
+              : cable.targetRack;
+            if (targetRack) {
+              const tDist = Math.hypot(this.player.x - (targetRack.x + targetRack.width / 2), this.player.y - (targetRack.y + targetRack.height / 2));
+              if (tDist <= 140) {
+                this.handleInteractKey();
+                break;
+              }
+            }
           }
         }
       }
@@ -11798,8 +14531,180 @@ class Game {
         );
       }
 
+      // On-Floor Terminal Hold Processing (Boss 4 10s Execution Hold OR Sentry Batch Reboot Hold)
+      const holdingTerminalInput = Boolean(this.keys['KeyE'] || this.isMouseDown);
+      if (this.terminalHoldMode && holdingTerminalInput && this.terminalHoldStation) {
+        const st = this.terminalHoldStation;
+        const cx = Math.max(st.x, Math.min(this.player.x, st.x + st.width));
+        const cy = Math.max(st.y, Math.min(this.player.y, st.y + st.height));
+        const distToStation = Math.hypot(this.player.x - cx, this.player.y - cy);
+
+        if (distToStation <= 155) {
+          if (this.terminalHoldMode === 'BOSS4') {
+            const curBoss = this.activeBoss || this.bugBoss;
+            if (curBoss && curBoss.isAlive && curBoss instanceof CorruptedFileBoss && curBoss.phase === 'TERMINAL_HOLD') {
+              this.terminalHoldTime += dt;
+              curBoss.terminalHoldProgress = Math.min(this.terminalHoldRequired, this.terminalHoldTime);
+              const progress = Math.min(1.0, this.terminalHoldTime / Math.max(0.1, this.terminalHoldRequired));
+              this.sound.playRebootCharge(progress);
+              if (Math.random() < 0.45) {
+                this.particles.spawnSparks(st.x + st.width / 2, st.y + st.height / 2, 2, '#22c55e');
+              }
+              this.updateBossHUD();
+              if (this.terminalHoldTime >= this.terminalHoldRequired) {
+                this.sound.stopRebootCharge();
+                this.terminalHoldMode = null;
+                this.terminalHoldTime = 0;
+                this.terminalHoldStation = null;
+                curBoss.completeTerminalHoldPhase(this);
+              }
+            } else {
+              this.sound.stopRebootCharge();
+              this.terminalHoldMode = null;
+              this.terminalHoldTime = 0;
+              this.terminalHoldStation = null;
+            }
+          } else if (this.terminalHoldMode === 'SENTRY_REBOOT') {
+            this.terminalHoldTime += dt;
+            const progress = Math.min(1.0, this.terminalHoldTime / Math.max(0.1, this.terminalHoldRequired));
+            this.sound.playRebootCharge(progress);
+            if (Math.random() < 0.45) {
+              this.particles.spawnSparks(st.x + st.width / 2, st.y + st.height / 2, 2, '#00f3ff');
+            }
+            if (this.terminalHoldTime >= this.terminalHoldRequired) {
+              this.sound.stopRebootCharge();
+              this.sound.playPlugSuccess();
+              const bonus = (this.activeSynergies?.netops >= 1) ? 30 : 0;
+              let fixedCount = 0;
+              let totalReward = 0;
+              const resolvedIds = new Set();
+              for (const r of (this.terminalBatchRebootRacks || [])) {
+                if (r && !r.isDestroyed && r.isFailing && (r.error?.type === CONFIG.ERRORS.RESTART_REQUIRED || r.error?.type === CONFIG.ERRORS.HARD_REBOOT)) {
+                  const isRestartReq = r.error?.type === CONFIG.ERRORS.RESTART_REQUIRED;
+                  r.isShutdown = true;
+                  r.rebootAllowed = true;
+                  r.resolveError();
+                  const reward = (isRestartReq ? 75 : 70) + bonus;
+                  totalReward += reward;
+                  fixedCount++;
+                  resolvedIds.add(r.id);
+                  this.particles.spawnSparks(r.x + r.width / 2, r.y + r.height / 2, 32, '#00ff9d');
+                }
+              }
+              if (Array.isArray(this.scannedPins)) {
+                this.scannedPins = this.scannedPins.filter(e => !resolvedIds.has(e.rackId));
+              }
+              if (fixedCount > 0) {
+                this.addCredits(totalReward, `+${totalReward} ⚡ SENTRY BATCH REBOOTED ${fixedCount} SERVER(S)`);
+                this.particles.spawnSparks(st.x + st.width / 2, st.y + st.height / 2, 40, '#00ff9d');
+              }
+              this.terminalHoldMode = null;
+              this.terminalHoldTime = 0;
+              this.terminalHoldStation = null;
+              this.terminalBatchRebootRacks = [];
+              this.updateBuffDisplay();
+              this.updateObjectiveUI();
+            }
+          }
+        } else {
+          // Player drifted out of terminal range!
+          if (this.terminalHoldTime > 0.3) this.sound.playRebootCancel();
+          this.sound.stopRebootCharge();
+          if (this.terminalHoldMode === 'BOSS4' && this.activeBoss instanceof CorruptedFileBoss && this.activeBoss.phase === 'TERMINAL_HOLD') {
+            this.activeBoss.terminalHoldProgress = 0;
+            this.updateBossHUD();
+          }
+          this.terminalHoldMode = null;
+          this.terminalHoldTime = 0;
+          this.terminalHoldStation = null;
+          this.terminalBatchRebootRacks = [];
+          this.showTemporaryToast('⚠️ DRIFTED AWAY FROM TERMINAL — HOLD [E] CANCELLED!', '⚠️');
+        }
+      } else if (this.terminalHoldMode && !holdingTerminalInput) {
+        if (this.terminalHoldTime > 0.3) this.sound.playRebootCancel();
+        this.sound.stopRebootCharge();
+        if (this.terminalHoldMode === 'BOSS4' && this.activeBoss instanceof CorruptedFileBoss && this.activeBoss.phase === 'TERMINAL_HOLD') {
+          this.activeBoss.terminalHoldProgress = 0;
+          this.updateBossHUD();
+        }
+        this.terminalHoldMode = null;
+        this.terminalHoldTime = 0;
+        this.terminalHoldStation = null;
+        this.terminalBatchRebootRacks = [];
+      }
+
+      // 3-Second Hold on NOC Terminal / Portable Field Terminal to Fix Scanned Power Error
+      if (!this.terminalHoldMode && holdingTerminalInput && this.isAtAnyTerminal()) {
+        if (!this.terminalPowerTargetRack || !this.terminalPowerTargetRack.isFailing || this.terminalPowerTargetRack.isDestroyed) {
+          this.terminalPowerTargetRack = this.getActiveTerminalPowerRack();
+          this.terminalPowerHoldTime = 0;
+        }
+        if (this.terminalPowerTargetRack) {
+          const reqTime = CONFIG.ERRORS.TERMINAL_POWER_HOLD_TIME ?? 3.0;
+          this.terminalPowerHoldTime += dt;
+          const progress = Math.min(1.0, this.terminalPowerHoldTime / reqTime);
+          if (this.terminalPowerTargetRack.error) {
+            this.terminalPowerTargetRack.error.rebootProgress = progress;
+          }
+          this.sound.playRebootCharge(progress);
+
+          const tPos = this.getTerminalSparkPos();
+          if (Math.random() < 0.45) {
+            this.particles.spawnSparks(tPos.x, tPos.y, 2, '#00f3ff');
+          }
+
+          if (this.terminalPowerHoldTime >= reqTime) {
+            // Single hold resolves ALL scanned reboot/power servers at once!
+            const targetRack = this.terminalPowerTargetRack;
+            const allScannedPowerRacks = this.racks.filter(r =>
+              r && r.isFailing && !r.isDestroyed &&
+              (r.error?.type === CONFIG.ERRORS.RESTART_REQUIRED || r.error?.type === CONFIG.ERRORS.HARD_REBOOT) &&
+              (r.error?.hasBeenInspected || r.isRevealed || r === targetRack)
+            );
+            const racksToFix = allScannedPowerRacks.length > 0 ? allScannedPowerRacks : [targetRack];
+
+            this.sound.stopRebootCharge();
+            this.sound.playTerminalSuccess();
+            this.sound.playPlugSuccess();
+            this.particles.spawnSparks(tPos.x, tPos.y, 45, '#00ff9d');
+
+            const bonus = (this.activeSynergies?.netops >= 1) ? 30 : 0;
+            const resolvedIds = new Set();
+            let totalReward = 0;
+            for (const r of racksToFix) {
+              if (!r || !r.isFailing || r.isDestroyed) continue;
+              this.particles.spawnSparks(r.x + r.width / 2, r.y + r.height / 2, 45, '#00ff9d');
+              r.resolveError();
+              resolvedIds.add(r.id);
+              totalReward += (75 + bonus);
+              if (this.activeCodeMemo?.rackId === r.id) {
+                this.activeCodeMemo = null;
+                if (this.memoCodeVal) this.memoCodeVal.textContent = '--';
+              }
+            }
+            if (Array.isArray(this.scannedPins)) {
+              this.scannedPins = this.scannedPins.filter(e => !resolvedIds.has(e.rackId));
+            }
+
+            if (racksToFix.length > 1) {
+              this.addCredits(totalReward, `+${totalReward} ⚡ ${racksToFix.length} POWER SERVERS RESTORED AT TERMINAL`);
+              this.showTemporaryToast(`⚡ BATCH POWER RESTORE: ${racksToFix.length} SCANNED REBOOT SERVERS FIXED AT ONCE (+${totalReward} ⚡)!`, '⚡');
+            } else {
+              this.addCredits(totalReward, `+${totalReward} ⚡ ${targetRack.id} POWER RESTORED AT TERMINAL`);
+              this.showTemporaryToast(`⚡ ${targetRack.id} POWER FIXED AT TERMINAL!`, '⚡');
+            }
+            this.terminalPowerHoldTime = 0;
+            this.terminalPowerTargetRack = null;
+            this.updateBuffDisplay();
+            this.updateObjectiveUI();
+          }
+        }
+      } else if (this.terminalPowerTargetRack) {
+        this.cancelTerminalPowerHold(false);
+      }
+
       // Hold-to-Reboot / Shake / Disinfect / Extinguish Processing
-      if (this.keys['KeyE']) {
+      if (this.keys['KeyE'] && !this.terminalHoldMode) {
         if (!this.rebootingRack && !this.shakingRack && !this.disinfectingRack && !this.coolingRack && !this.wormRack && !this.extinguishingRack) {
           const near = this.getNearestRack(105);
           if (near && near.isFailing) {
@@ -11869,16 +14774,16 @@ class Game {
           }
         }
 
-        // Proximity inspection at non-shutdown bug server: scans PIN for Master Terminal
+        // Proximity inspection at non-shutdown bug server: scans fault for Master Terminal
         if (this.keys['KeyE']) {
           const near = this.getNearestRack(105);
           if (near && near.isFailing && near.error?.type === CONFIG.ERRORS.SERVER_BUG && !near.isShutdown) {
             const dist = this.getDistanceToRack(near);
             if (dist <= 105) {
               near.error.hasBeenInspected = true;
-              this.activeCodeMemo = { rackId: near.id, code: near.code };
+              this.activeCodeMemo = { rackId: near.id, type: near.error?.type };
               if (this.memoCodeVal) {
-                this.memoCodeVal.textContent = `${near.id}: ${near.code}`;
+                this.memoCodeVal.textContent = `${near.id} [BUG]`;
               }
             }
           }
@@ -12062,6 +14967,77 @@ class Game {
         }
       }
 
+      // 15-Second Continuous Hold on a Healthy Server Rack (without stopping) to Upgrade It
+      const holdingUpgradeInput = Boolean(this.keys['KeyE'] || this.isMouseDown);
+      const isBusyWithOtherHold = Boolean(
+        this.activeCable ||
+        this.terminalHoldMode ||
+        this.terminalPowerTargetRack ||
+        this.rebootingRack ||
+        this.shakingRack ||
+        this.disinfectingRack ||
+        this.coolingRack ||
+        this.wormRack ||
+        this.extinguishingRack
+      );
+      if (holdingUpgradeInput && !isBusyWithOtherHold) {
+        if (!this.upgradingRack) {
+          const near = this.getNearestRack(105);
+          const distToRack = near ? this.getDistanceToRack(near) : Infinity;
+          const nearStation = (this.isAtAnyTerminal() || this.isNearSuppliesCloset() || this.isNearShopKiosk()) && distToRack >= 65;
+          const isHostRack = near && (near.isBossHost || near === this.bossHostRack) && (this.activeBoss?.isAlive || this.bugBoss?.isAlive);
+          const upgCost = CONFIG.RACKS.UPGRADE_COST ?? 50;
+          if (near && !nearStation && !isHostRack && !near.isFailing && !near.isDestroyed && !near.isUpgraded && !near.isDecoy && this.credits >= upgCost) {
+            this.upgradingRack = near;
+            this.upgradeHoldTime = 0;
+          }
+        }
+        if (this.upgradingRack) {
+          const dist = this.getDistanceToRack(this.upgradingRack);
+          const upgCost = CONFIG.RACKS.UPGRADE_COST ?? 50;
+          if (
+            dist <= 115 &&
+            !this.upgradingRack.isFailing &&
+            !this.upgradingRack.isDestroyed &&
+            !this.upgradingRack.isUpgraded &&
+            !this.upgradingRack.isDecoy &&
+            this.credits >= upgCost
+          ) {
+            const reqTime = CONFIG.RACKS.UPGRADE_HOLD_TIME ?? 15.0;
+            this.upgradeHoldTime += dt;
+            const progress = Math.min(1.0, this.upgradeHoldTime / reqTime);
+            this.sound.playRebootCharge(progress);
+
+            const rackCenter = {
+              x: this.upgradingRack.x + this.upgradingRack.width / 2,
+              y: this.upgradingRack.y + this.upgradingRack.height / 2,
+            };
+            if (Math.random() < 0.4) {
+              this.particles.spawnSparks(rackCenter.x, rackCenter.y, 2, Math.random() < 0.5 ? '#fbbf24' : '#00f3ff');
+            }
+
+            if (this.upgradeHoldTime >= reqTime) {
+              const target = this.upgradingRack;
+              this.sound.stopRebootCharge();
+              this.sound.playUpgrade();
+              this.sound.playPlugSuccess();
+              this.addCredits(-upgCost);
+              target.isUpgraded = true;
+              this.particles.spawnSparks(rackCenter.x, rackCenter.y, 45, '#fbbf24');
+              this.particles.spawnSparks(rackCenter.x, rackCenter.y, 35, '#00f3ff');
+              this.showTemporaryToast(`⬆️ ${target.id} UPGRADED (-${upgCost} ⚡)! LOWER ERROR CHANCE & +5s FAULT BUFFER!`, '★');
+              this.upgradingRack = null;
+              this.upgradeHoldTime = 0;
+              this.updateObjectiveUI();
+            }
+          } else {
+            this.cancelRackUpgradeHold(true);
+          }
+        }
+      } else if (this.upgradingRack) {
+        this.cancelRackUpgradeHold(true);
+      }
+
       // Automatic Step-on Quantum Teleportation Check (All linked pairs)
       if (this.teleportCooldown <= 0) {
         const actRadius = CONFIG.TELEPORTER?.ACTIVATION_RADIUS ?? 30;
@@ -12136,6 +15112,30 @@ class Game {
         this.updateSuppliesModalUI();
       }
     }
+
+    // Update Tactical Firewall Dispenser Cooldown (8s)
+    if (this.firewallCooldown > 0) {
+      const prevSecs = Math.ceil(this.firewallCooldown);
+      this.firewallCooldown = Math.max(0, this.firewallCooldown - dt);
+      const currSecs = Math.ceil(this.firewallCooldown);
+      if (this.isSuppliesModalOpen && prevSecs !== currSecs) {
+        this.updateSuppliesModalUI();
+      }
+      if (this.firewallCooldown === 0) {
+        this.updateBuffDisplay();
+      }
+    }
+
+    // Update Active Deployed Firewalls (ignites touching server racks, expires over time)
+    if (Array.isArray(this.activeFirewalls) && this.activeFirewalls.length > 0) {
+      for (let i = this.activeFirewalls.length - 1; i >= 0; i--) {
+        const fw = this.activeFirewalls[i];
+        fw.update(dt, this);
+        if (!fw.isActive) {
+          this.activeFirewalls.splice(i, 1);
+        }
+      }
+    }
     for (const node of this.teleporterNodes) {
       node.update(dt);
     }
@@ -12151,8 +15151,48 @@ class Game {
     // Update Active Boss & Boss-to-Server-Rack Collisions
     const curBoss = this.activeBoss || this.bugBoss;
     if (curBoss && curBoss.isAlive) {
-      curBoss.update(this.player, this.activeCable, dt, this);
-      this.checkBossRackCollisions(curBoss, dt);
+      // Kinetic Cannon Ram: Stuns ALL bosses EXCEPT Wave 3 (GlitchedSpriteBoss) for 5.0 seconds!
+      if (!(curBoss instanceof GlitchedSpriteBoss) && isCannonPuck) {
+        const bRadius = curBoss.radius || 52;
+        const distToBoss = Math.hypot(this.player.x - curBoss.x, this.player.y - curBoss.y);
+        if (distToBoss <= bRadius + this.player.radius + 18 && (curBoss.cannonStunTimer || 0) <= 4.5) {
+          curBoss.cannonStunTimer = 5.0;
+          curBoss.flinchTimer = 0.6;
+          const pushAng = Math.atan2(curBoss.y - this.player.y, curBoss.x - this.player.x);
+          curBoss.vx = Math.cos(pushAng) * 180;
+          curBoss.vy = Math.sin(pushAng) * 180;
+          if (curBoss instanceof TrojanHorseBoss) {
+            curBoss.state = 'STUNNED';
+            curBoss.stateTimer = 5.0;
+          }
+          // Safely bounce player off boss with brief invulnerability so cannon ram never hurts player
+          this.player.invulnerableTimer = Math.max(this.player.invulnerableTimer || 0, 0.85);
+          this.player.vx = -Math.cos(pushAng) * 520;
+          this.player.vy = -Math.sin(pushAng) * 520;
+          this.cannonPuckTimer = 0;
+
+          this.sound.playFirewallBlock?.() || this.sound.playIceShatter?.();
+          this.camera.shake(22, 0.45);
+          this.particles.spawnSparks(curBoss.x, curBoss.y, 60, '#00f3ff');
+          this.particles.spawnSparks(curBoss.x, curBoss.y, 40, '#fbbf24');
+          this.showTemporaryToast(`🎯 KINETIC CANNON IMPACT! ${curBoss.name} STUNNED FOR 5.0 SECONDS!`, '⚡');
+        }
+      }
+
+      if ((curBoss.cannonStunTimer || 0) > 0) {
+        curBoss.cannonStunTimer = Math.max(0, curBoss.cannonStunTimer - dt);
+        curBoss.flinchTimer = Math.max(0, (curBoss.flinchTimer || 0) - dt);
+        curBoss.vx = (curBoss.vx || 0) * Math.pow(0.84, dt * 60);
+        curBoss.vy = (curBoss.vy || 0) * Math.pow(0.84, dt * 60);
+        curBoss.x = Math.max(100, Math.min(CONFIG.WORLD.WIDTH - 100, curBoss.x + curBoss.vx * dt));
+        curBoss.y = Math.max(100, Math.min(CONFIG.WORLD.HEIGHT - 100, curBoss.y + curBoss.vy * dt));
+        if (Math.random() < 0.45) {
+          this.particles.spawnSparks(curBoss.x + (Math.random() - 0.5) * 60, curBoss.y + (Math.random() - 0.5) * 60, 2, Math.random() < 0.5 ? '#00f3ff' : '#fbbf24');
+        }
+      } else {
+        curBoss.update(this.player, this.activeCable, dt, this);
+        this.checkBossRackCollisions(curBoss, dt);
+      }
     }
 
     // Update Small Rogue Bugs
@@ -12187,11 +15227,14 @@ class Game {
       }
     }
 
-    // Active Cables
-    if (this.activeCable) {
-      this.activeCable.update(this.player, dt, this);
+    // Active Carried Cables (supports up to 3 simultaneous Tri-Link cables + Heavy Rope)
+    const activeCablesList = this.getAllActiveCables();
+    if (activeCablesList.length > 0) {
+      for (const cable of activeCablesList) {
+        cable.update(this.player, dt, this);
+      }
       this.updateObjectiveUI();
-      if (this.activeCable instanceof ContainmentWire && this.bugBoss?.isAlive) {
+      if (this.activeCable instanceof ContainmentWire && curBoss?.isAlive) {
         this.updateBossHUD();
       }
     }
@@ -12453,9 +15496,9 @@ class Game {
     // 2.6 Defcon Mission Floor Conduits & Navigational Beacons
     this.renderDefconMissionGuides(ctx, cam);
 
-    // 3. Active Dragged Cable
-    if (this.activeCable) {
-      this.activeCable.render(ctx, cam);
+    // 3. Active Dragged Cable(s) (supports up to 3 simultaneous Tri-Link cables)
+    for (const cable of this.getAllActiveCables()) {
+      cable.render(ctx, cam);
     }
 
     // 4. Server Racks (Frustum Culled)
@@ -12469,6 +15512,13 @@ class Game {
         this.renderRack(ctx, cam, rack, rack === nearRack);
       } else if (rack.isFailing && !rack.isDestroyed) {
         offscreenAlerts.push(rack);
+      }
+    }
+
+    // 4.5 Deployed Tactical Firewalls (Walls of Fire)
+    if (Array.isArray(this.activeFirewalls) && this.activeFirewalls.length > 0) {
+      for (const fw of this.activeFirewalls) {
+        fw.render(ctx, cam);
       }
     }
 
@@ -12494,10 +15544,31 @@ class Game {
     // 6. Particle Sparks & Explosions
     this.particles.render(ctx, cam, this.isOptimizedMode);
 
-    // Active Boss (Corrupted Bug, Thermal Golem, Spectral Daemon, Titan Colossus, or Procedural Apex)
+    // Active Boss (Corrupted Bug, Thermal Golem, Spectral Daemon, Corrupted File, Trojan Horse)
     const activeBoss = this.activeBoss || this.bugBoss;
     if (activeBoss && activeBoss.isAlive) {
       activeBoss.render(ctx, cam);
+      if ((activeBoss.cannonStunTimer || 0) > 0) {
+        const bsp = cam.toScreen(activeBoss.x, activeBoss.y);
+        const br = (activeBoss.radius || 52) + 16;
+        const t = performance.now() * 0.008;
+        ctx.save();
+        ctx.strokeStyle = '#00f3ff';
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([10, 8]);
+        ctx.lineDashOffset = -t * 30;
+        ctx.shadowColor = '#00f3ff';
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(bsp.x, bsp.y, br, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = 'bold 12px "Orbitron", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText(`⚡ STUNNED: ${activeBoss.cannonStunTimer.toFixed(1)}s`, bsp.x, bsp.y - br - 12);
+        ctx.restore();
+      }
     }
 
     // Small Rogue Bugs
@@ -12530,19 +15601,16 @@ class Game {
     const nearTeleNode = this.getNearTeleporterNode();
     const isNearHost = this.bossHostRack && activeBoss && activeBoss.isAlive && this.getDistanceToRack(this.bossHostRack) <= 120;
     const nearPortable = this.getNearestPortableTerminal();
-    const isNearPortableTerminal = Boolean(nearPortable && nearPortable.isNear(this.player.x, this.player.y));
-    const dNOCPrompt = this.isNearNOCDesk() ? this.getDistanceToNOCDesk() : Infinity;
+    const isNearPortableTerminal = Boolean(nearPortable && nearPortable.isNear(this.player.x, this.player.y, 110));
+    const dNOCPrompt = this.isNearNOCDesk(130) ? this.getDistanceToNOCDesk() : Infinity;
     const dClosetPrompt = this.isNearSuppliesCloset() ? this.getDistanceToSuppliesCloset() : Infinity;
     const dShopPrompt = this.isNearShopKiosk() ? this.getDistanceToShopKiosk() : Infinity;
     const minSouthPromptDist = Math.min(dNOCPrompt, dClosetPrompt, dShopPrompt);
+    const distToNearRack = nearRack ? this.getDistanceToRack(nearRack) : Infinity;
 
-    if (isNearPortableTerminal) {
+    if (isNearPortableTerminal && distToNearRack >= 65) {
       this.renderPortableTerminalPrompt(ctx, cam, nearPortable);
-    } else if (isNearHost) {
-      this.renderRackInteractionPrompt(ctx, cam, this.bossHostRack);
-    } else if (nearRack) {
-      this.renderRackInteractionPrompt(ctx, cam, nearRack);
-    } else if (minSouthPromptDist < Infinity) {
+    } else if (minSouthPromptDist < Infinity && (minSouthPromptDist < distToNearRack || distToNearRack >= 65)) {
       if (minSouthPromptDist === dNOCPrompt) {
         this.renderNOCDeskPrompt(ctx, cam);
       } else if (minSouthPromptDist === dShopPrompt) {
@@ -12550,16 +15618,28 @@ class Game {
       } else {
         this.renderSuppliesClosetPrompt(ctx, cam);
       }
+    } else if (isNearHost) {
+      this.renderRackInteractionPrompt(ctx, cam, this.bossHostRack);
+    } else if (nearRack) {
+      this.renderRackInteractionPrompt(ctx, cam, nearRack);
     } else if (nearTeleNode) {
       this.renderTeleporterPrompt(ctx, cam, nearTeleNode);
+    }
+
+    // 10.2 On-Floor Terminal Hold Progress Bar (Boss 4 10s Hold / Sentry Batch Reboot Hold)
+    if (this.terminalHoldMode && this.terminalHoldStation) {
+      this.renderTerminalHoldProgressBar(ctx, cam);
     }
 
     // 10.5 Defcon HUD Waypoint Compass Ribbon
     this.renderDefconHUDNavigator(ctx, cam);
 
-    // 11. Kinetic Cannon Slingshot Aiming Overlay (Bullet-Time Freeze)
+    // 11. Kinetic Cannon Slingshot & Tactical Firewall Aiming Overlays (Bullet-Time Freeze)
     if (this.isCannonAiming) {
       this.renderCannonAimingUI(ctx, cam);
+    }
+    if (this.isFirewallAiming) {
+      this.renderFirewallAimingUI(ctx, cam);
     }
 
     // 12. Interactive Tutorial Glowing Arrows & Mascot Guidance
@@ -12568,15 +15648,118 @@ class Game {
     }
   }
 
+  renderTerminalHoldProgressBar(ctx, cam) {
+    const st = this.terminalHoldStation;
+    if (!st) return;
+    const pos = cam.toScreen(st.x + st.width / 2, st.y - 46);
+    const req = Math.max(0.1, this.terminalHoldRequired || 10.0);
+    const pct = Math.max(0, Math.min(1, (this.terminalHoldTime || 0) / req));
+    const isBoss4 = this.terminalHoldMode === 'BOSS4';
+    const accent = isBoss4 ? '#22c55e' : '#00f3ff';
+    const boxW = 290;
+    const boxH = 44;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(6, 12, 20, 0.94)';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2;
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.roundRect(pos.x - boxW / 2, pos.y - boxH / 2, boxW, boxH, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.font = 'bold 11px "JetBrains Mono", monospace';
+    ctx.fillStyle = accent;
+    ctx.textAlign = 'center';
+    const title = isBoss4
+      ? `🙂 EXECUTING CORRUPT_SYS.EXE: ${this.terminalHoldTime.toFixed(1)}s / ${req.toFixed(1)}s`
+      : `🛸 SENTRY BATCH REBOOT (${(this.terminalBatchRebootRacks || []).length}): ${Math.round(pct * 100)}%`;
+    ctx.fillText(title, pos.x, pos.y - 7);
+
+    const barW = boxW - 24;
+    const barH = 10;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.fillRect(pos.x - barW / 2, pos.y + 4, barW, barH);
+    ctx.fillStyle = accent;
+    ctx.fillRect(pos.x - barW / 2, pos.y + 4, barW * pct, barH);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(pos.x - barW / 2, pos.y + 4, barW, barH);
+    ctx.restore();
+  }
+
   renderDefconMissionGuides(ctx, cam) {
     const activeBoss = this.activeBoss || this.bugBoss;
-    if (!activeBoss || !activeBoss.isAlive) return;
+    const hasCorruptedFileFault = this.racks.some(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE);
+    const hasFireFaults = !this.hasFireExtinguisher && this.racks.some(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT);
+    if ((!activeBoss || !activeBoss.isAlive) && !hasCorruptedFileFault && !hasFireFaults) return;
 
     const time = performance.now() * 0.001;
     const playerScreen = cam.toScreen(this.player.x, this.player.y);
 
-    // 1. If player has the Restraint Rope in hand, draw animated guide line to Bug Boss!
-    if (this.activeCable instanceof RestraintRope) {
+    // 0. RackRestraintRope Guide Line to targeted Corrupted File Server Rack
+    if (this.activeCable instanceof RackRestraintRope && this.activeCable.rackTarget) {
+      const r = this.activeCable.rackTarget;
+      const rScreen = cam.toScreen(r.x + r.width / 2, r.y + r.height / 2);
+      ctx.save();
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 8]);
+      ctx.lineDashOffset = -time * 50;
+      ctx.beginPath();
+      ctx.moveTo(playerScreen.x, playerScreen.y);
+      ctx.lineTo(rScreen.x, rScreen.y);
+      ctx.stroke();
+
+      const haloR = 54 + Math.sin(time * 5) * 6;
+      ctx.strokeStyle = '#22c55e';
+      ctx.setLineDash([]);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(rScreen.x, rScreen.y, haloR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.font = 'bold 11px "Orbitron", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#22c55e';
+      ctx.fillText(`🪢 CIRCLE ${r.id} 360° TO EXECUTE`, rScreen.x, rScreen.y - haloR - 8);
+      ctx.restore();
+    }
+
+    // 1. Boss 4 Phase 1: Guide line to nearest Terminal (NOC Desk or Portable Terminal)
+    if (activeBoss?.isAlive && activeBoss instanceof CorruptedFileBoss && activeBoss.phase === 'TERMINAL_HOLD') {
+      const nearestTerm = this.getNearestPortableTerminal() || this.nocDesk;
+      let targetSt = this.nocDesk;
+      if (nearestTerm && this.nocDesk) {
+        const dPort = Math.hypot(this.player.x - (nearestTerm.x + nearestTerm.width / 2), this.player.y - (nearestTerm.y + nearestTerm.height / 2));
+        const dNoc = this.getDistanceToNOCDesk();
+        targetSt = dPort < dNoc ? nearestTerm : this.nocDesk;
+      }
+      if (targetSt) {
+        const tScreen = cam.toScreen(targetSt.x + targetSt.width / 2, targetSt.y + targetSt.height / 2);
+        ctx.save();
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([14, 10]);
+        ctx.lineDashOffset = -time * 55;
+        ctx.shadowColor = '#22c55e';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(playerScreen.x, playerScreen.y);
+        ctx.lineTo(tScreen.x, tScreen.y);
+        ctx.stroke();
+        ctx.font = 'bold 11px "Orbitron", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#22c55e';
+        ctx.fillText(`⌨️ HOLD [E] 10s HERE TO EXECUTE CORRUPT_SYS.EXE`, tScreen.x, tScreen.y - 68);
+        ctx.restore();
+      }
+    }
+
+    // 1b. If player has the Boss Restraint Rope in hand, draw animated guide line to Boss!
+    if (activeBoss?.isAlive && this.activeCable instanceof RestraintRope && !(this.activeCable instanceof RackRestraintRope)) {
       const bossScreen = cam.toScreen(activeBoss.x, activeBoss.y);
       ctx.save();
       ctx.strokeStyle = '#f59e0b';
@@ -12605,11 +15788,11 @@ class Game {
       ctx.textAlign = 'center';
       ctx.fillStyle = '#f59e0b';
       ctx.shadowBlur = 8;
-      ctx.fillText(`👾 CIRCLE BUG BOSS TO COIL ROPE [${activeBoss.completedWraps}/${activeBoss.maxWraps}]`, bossScreen.x, bossScreen.y - haloRadius - 6);
+      ctx.fillText(`🪢 CIRCLE ${activeBoss.name} TO COIL ROPE [${activeBoss.completedWraps}/${activeBoss.maxWraps}]`, bossScreen.x, bossScreen.y - haloRadius - 6);
       ctx.restore();
     }
 
-    // 2. Mission Guide Line & Pulsing Floor Pad to South Supplies Closet (Only source for rope & gear!)
+    // 2. Mission Guide Line & Pulsing Floor Pad to South Supplies Closet (Only source for rope, firewall & extinguisher!)
     if (this.suppliesCloset) {
       const closetCenterX = this.suppliesCloset.x + this.suppliesCloset.width / 2;
       const closetCenterY = this.suppliesCloset.y + this.suppliesCloset.height / 2;
@@ -12618,12 +15801,19 @@ class Game {
       let needsGear = false;
       let gearName = 'DEFCON SUPPLIES';
       let gearColor = '#38bdf8';
-      const hasFireFaults = !this.hasFireExtinguisher && this.racks.some(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT);
-      if (activeBoss instanceof BugBoss && !(this.activeCable instanceof RestraintRope)) {
+      if (activeBoss?.isAlive && activeBoss instanceof BugBoss && !(this.activeCable instanceof RestraintRope)) {
         needsGear = true;
         gearName = 'HEAVY ROPE';
         gearColor = '#f59e0b';
-      } else if (activeBoss instanceof ThermalGolemBoss && !this.hasFireExtinguisher) {
+      } else if (activeBoss?.isAlive && activeBoss instanceof CorruptedFileBoss && activeBoss.phase === 'ROPE_WRAP' && (!(this.activeCable instanceof RestraintRope) || this.activeCable instanceof RackRestraintRope)) {
+        needsGear = true;
+        gearName = 'HEAVY ROPE';
+        gearColor = '#22c55e';
+      } else if (activeBoss?.isAlive && activeBoss instanceof TrojanHorseBoss && (this.firewallCharges || 0) <= 0) {
+        needsGear = true;
+        gearName = 'FIREWALL EMITTER';
+        gearColor = '#ef4444';
+      } else if (activeBoss?.isAlive && activeBoss instanceof ThermalGolemBoss && !this.hasFireExtinguisher) {
         needsGear = true;
         gearName = 'FIRE EXTINGUISHER';
         gearColor = '#ff5500';
@@ -12631,7 +15821,11 @@ class Game {
         needsGear = true;
         gearName = 'FIRE EXTINGUISHER';
         gearColor = '#ff5500';
-      } else if (activeBoss && !(this.activeCable instanceof ContainmentWire)) {
+      } else if (hasCorruptedFileFault && !(this.activeCable instanceof RackRestraintRope) && !activeBoss?.isAlive) {
+        needsGear = true;
+        gearName = 'HEAVY EXECUTION ROPE';
+        gearColor = '#22c55e';
+      } else if (activeBoss?.isAlive && !(activeBoss instanceof CorruptedFileBoss) && !(activeBoss instanceof TrojanHorseBoss) && !(activeBoss instanceof GlitchedSpriteBoss) && !(activeBoss instanceof ThermalGolemBoss) && !(this.activeCable instanceof ContainmentWire)) {
         needsGear = true;
         gearName = activeBoss.restraintName || 'GEAR';
         gearColor = activeBoss.restraintColor || '#00ff9d';
@@ -12639,7 +15833,6 @@ class Game {
 
       if (needsGear) {
         ctx.save();
-        // Cyan/Amber neon conduit line to Supplies Closet
         ctx.strokeStyle = gearColor;
         ctx.lineWidth = 3.5;
         ctx.setLineDash([16, 10]);
@@ -12651,7 +15844,6 @@ class Game {
         ctx.lineTo(closetScreen.x, closetScreen.y);
         ctx.stroke();
 
-        // Pulsing floor pad halo around Supplies Closet
         const haloR = 90 + Math.sin(time * 4) * 10;
         ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
         ctx.beginPath();
@@ -12662,7 +15854,6 @@ class Game {
         ctx.setLineDash([]);
         ctx.stroke();
 
-        // Vertical sky-beam marker
         const grad = ctx.createLinearGradient(closetScreen.x, closetScreen.y - 140, closetScreen.x, closetScreen.y);
         grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
         grad.addColorStop(1, 'rgba(56, 189, 248, 0.35)');
@@ -12682,31 +15873,62 @@ class Game {
   renderDefconHUDNavigator(ctx, cam) {
     const activeBoss = this.activeBoss || this.bugBoss;
     const hasFireFaults = !this.hasFireExtinguisher && this.racks.some(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT);
-    if (!activeBoss?.isAlive && !hasFireFaults) return;
+    const hasCorruptedFileFault = this.racks.some(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE);
+    if (!activeBoss?.isAlive && !hasFireFaults && !hasCorruptedFileFault) return;
 
-    // Show persistent HUD navigation tracker at bottom-center of screen
+    const dirArrow = (tx, ty) => {
+      const dy = ty - this.player.y;
+      const dx = tx - this.player.x;
+      return Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? '▼' : '▲') : (dx > 0 ? '▶' : '◀');
+    };
+
     const items = [];
-    if (this.activeCable instanceof RestraintRope) {
+    if (activeBoss?.isAlive && activeBoss instanceof CorruptedFileBoss) {
+      if (activeBoss.phase === 'TERMINAL_HOLD') {
+        const d = this.getDistanceToNOCDesk();
+        const arr = dirArrow(this.nocDesk.x + this.nocDesk.width / 2, this.nocDesk.y + this.nocDesk.height / 2);
+        items.push({ text: `🙂 PHASE 1: HOLD [E] 10s AT TERMINAL [${arr} ${Math.round(d / 32)}m]`, color: '#22c55e' });
+      } else if (activeBoss.phase === 'ADMIN_PIN_SCAN') {
+        items.push({ text: `🔑 PHASE 2: SCAN HIGHLIGHTED ADMIN SERVERS (${activeBoss.scannedAdminRackIds.size}/${activeBoss.adminTargetRackIds.size || 5})`, color: '#00f3ff' });
+      } else if (this.activeCable instanceof RestraintRope && !(this.activeCable instanceof RackRestraintRope)) {
+        const d = Math.hypot(this.player.x - activeBoss.x, this.player.y - activeBoss.y);
+        items.push({ text: `🪢 PHASE 3: CIRCLE CORRUPTED FILE [${dirArrow(activeBoss.x, activeBoss.y)} ${Math.round(d / 32)}m] (${activeBoss.completedWraps}/${activeBoss.maxWraps})`, color: '#22c55e' });
+      } else if (this.suppliesCloset) {
+        const cx = this.suppliesCloset.x + this.suppliesCloset.width / 2;
+        const cy = this.suppliesCloset.y + this.suppliesCloset.height / 2;
+        const d = Math.hypot(this.player.x - cx, this.player.y - cy);
+        items.push({ text: `🪢 PHASE 3: GET HEAVY ROPE AT SUPPLIES CLOSET [${dirArrow(cx, cy)} ${Math.round(d / 32)}m]`, color: '#22c55e' });
+      }
+    } else if (activeBoss?.isAlive && activeBoss instanceof TrojanHorseBoss) {
+      if ((this.firewallCharges || 0) > 0) {
+        items.push({ text: `🔥 PRESS [R] TO DEPLOY FIREWALL BEFORE TROJAN CHARGE (${this.firewallCharges} READY | ${activeBoss.hitsTaken}/${activeBoss.hitsRequired} BLOCKS)`, color: '#ef4444' });
+      } else if (this.suppliesCloset) {
+        const cx = this.suppliesCloset.x + this.suppliesCloset.width / 2;
+        const cy = this.suppliesCloset.y + this.suppliesCloset.height / 2;
+        const d = Math.hypot(this.player.x - cx, this.player.y - cy);
+        const cdStr = this.firewallCooldown > 0 ? ` (${Math.ceil(this.firewallCooldown)}s CD)` : '';
+        items.push({ text: `🔥 GET FIREWALL AT SUPPLIES CLOSET [${dirArrow(cx, cy)} ${Math.round(d / 32)}m]${cdStr}`, color: '#ef4444' });
+      }
+    } else if (this.activeCable instanceof RackRestraintRope && this.activeCable.rackTarget) {
+      const r = this.activeCable.rackTarget;
+      const d = Math.hypot(this.player.x - (r.x + r.width / 2), this.player.y - (r.y + r.height / 2));
+      items.push({ text: `🪢 CIRCLE ${r.id} 360° TO EXECUTE CORRUPTED FILE [${dirArrow(r.x + r.width / 2, r.y + r.height / 2)} ${Math.round(d / 32)}m]`, color: '#22c55e' });
+    } else if (activeBoss?.isAlive && this.activeCable instanceof RestraintRope) {
       const d = Math.hypot(this.player.x - activeBoss.x, this.player.y - activeBoss.y);
-      const dy = activeBoss.y - this.player.y;
-      const dx = activeBoss.x - this.player.x;
-      const arrow = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? '▼' : '▲') : (dx > 0 ? '▶' : '◀');
-      items.push({ text: `👾 BUG BOSS [${arrow} ${Math.round(d / 32)}m] (WRAP COILS)`, color: '#f59e0b' });
+      items.push({ text: `👾 ${activeBoss.name} [${dirArrow(activeBoss.x, activeBoss.y)} ${Math.round(d / 32)}m] (WRAP COILS)`, color: '#f59e0b' });
     } else if (this.suppliesCloset) {
       let needsGear = (activeBoss?.isAlive && activeBoss instanceof BugBoss && !(this.activeCable instanceof RestraintRope)) ||
         (activeBoss?.isAlive && activeBoss instanceof ThermalGolemBoss && !this.hasFireExtinguisher) ||
         hasFireFaults ||
-        (activeBoss?.isAlive && !(this.activeCable instanceof ContainmentWire));
+        (hasCorruptedFileFault && !(this.activeCable instanceof RackRestraintRope)) ||
+        (activeBoss?.isAlive && !(activeBoss instanceof GlitchedSpriteBoss) && !(this.activeCable instanceof ContainmentWire));
       if (needsGear) {
         const closetCenterX = this.suppliesCloset.x + this.suppliesCloset.width / 2;
         const closetCenterY = this.suppliesCloset.y + this.suppliesCloset.height / 2;
         const d = Math.hypot(this.player.x - closetCenterX, this.player.y - closetCenterY);
-        const dy = closetCenterY - this.player.y;
-        const dx = closetCenterX - this.player.x;
-        const arrow = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? '▼' : '▲') : (dx > 0 ? '▶' : '◀');
-        const gearText = (hasFireFaults || (activeBoss instanceof ThermalGolemBoss)) ? 'FIRE EXTINGUISHER' : (activeBoss instanceof BugBoss ? 'HEAVY ROPE' : 'DEFCON GEAR');
-        const gearColor = (hasFireFaults || (activeBoss instanceof ThermalGolemBoss)) ? '#ff5500' : '#38bdf8';
-        items.push({ text: `🧯 SOUTH SUPPLIES CLOSET [${arrow} ${Math.round(d / 32)}m] (${gearText})`, color: gearColor });
+        const gearText = (hasFireFaults || (activeBoss instanceof ThermalGolemBoss)) ? 'FIRE EXTINGUISHER' : (hasCorruptedFileFault ? 'HEAVY EXECUTION ROPE' : (activeBoss instanceof BugBoss ? 'HEAVY ROPE' : 'DEFCON GEAR'));
+        const gearColor = (hasFireFaults || (activeBoss instanceof ThermalGolemBoss)) ? '#ff5500' : (hasCorruptedFileFault ? '#22c55e' : '#38bdf8');
+        items.push({ text: `📦 SOUTH SUPPLIES CLOSET [${dirArrow(closetCenterX, closetCenterY)} ${Math.round(d / 32)}m] (${gearText})`, color: gearColor });
       }
     }
 
@@ -12723,9 +15945,9 @@ class Game {
     const boxH = 26;
 
     ctx.fillStyle = 'rgba(6, 8, 14, 0.88)';
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = items[0].color || '#38bdf8';
     ctx.lineWidth = 1.5;
-    ctx.shadowColor = 'rgba(56, 189, 248, 0.5)';
+    ctx.shadowColor = items[0].color || 'rgba(56, 189, 248, 0.5)';
     ctx.shadowBlur = 8;
     ctx.beginPath();
     ctx.roundRect(centerX - boxW / 2, hudY - boxH / 2, boxW, boxH, 6);
@@ -12789,11 +16011,15 @@ class Game {
   renderRack(ctx, cam, rack, isNearest) {
     const pos = cam.toScreen(rack.x, rack.y);
     let isTarget = false;
-    if (this.activeCable) {
-      if (this.activeCable instanceof MultiHopCable) {
-        isTarget = this.activeCable.getCurrentTargetRack()?.id === rack.id;
-      } else {
-        isTarget = this.activeCable.targetRack?.id === rack.id;
+    for (const cable of this.getAllActiveCables()) {
+      if (cable instanceof MultiHopCable) {
+        if (cable.getCurrentTargetRack()?.id === rack.id) {
+          isTarget = true;
+          break;
+        }
+      } else if (!(cable instanceof ContainmentWire) && cable.targetRack?.id === rack.id) {
+        isTarget = true;
+        break;
       }
     }
 
@@ -12803,7 +16029,18 @@ class Game {
     const isCoolantError = rack.isFailing && rack.error?.type === CONFIG.ERRORS.COOLANT_LEAK;
     const isGlitchError = rack.isFailing && rack.error?.type === CONFIG.ERRORS.PHANTOM_GLITCH;
     const isWormError = rack.isFailing && rack.error?.type === CONFIG.ERRORS.NETWORK_WORM;
+    const isCorruptedFileError = rack.isFailing && rack.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE;
     const isDecoy = Boolean(rack.isDecoy);
+
+    const activeBossForAdmin = this.activeBoss || this.bugBoss;
+    const isAdminPinTarget = Boolean(
+      activeBossForAdmin &&
+      activeBossForAdmin.isAlive &&
+      activeBossForAdmin instanceof CorruptedFileBoss &&
+      activeBossForAdmin.phase === 'ADMIN_PIN_SCAN' &&
+      activeBossForAdmin.adminTargetRackIds.has(rack.id) &&
+      !activeBossForAdmin.scannedAdminRackIds.has(rack.id)
+    );
 
     // Exploded / Destroyed Server Rack Visuals
     if (rack.isDestroyed) {
@@ -12858,6 +16095,28 @@ class Game {
       ctx.setLineDash([5, 5]);
       ctx.stroke();
       ctx.restore();
+    } else if (isAdminPinTarget) {
+      const pulseR = rack.height * 0.78 + Math.sin(performance.now() * 0.008) * 5;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pos.x + rack.width / 2, pos.y + rack.height / 2, pulseR, 0, Math.PI * 2);
+      ctx.strokeStyle = '#00f3ff';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([6, 4]);
+      ctx.shadowColor = '#00f3ff';
+      ctx.shadowBlur = 12;
+      ctx.stroke();
+      ctx.restore();
+    } else if (isCorruptedFileError) {
+      const pulseR = rack.height * 0.76 + Math.sin(performance.now() * 0.01) * 4;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pos.x + rack.width / 2, pos.y + rack.height / 2, pulseR, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(34, 197, 94, 0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 5]);
+      ctx.stroke();
+      ctx.restore();
     } else if (isTarget) {
       ctx.save();
       ctx.beginPath();
@@ -12878,14 +16137,20 @@ class Game {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
     ctx.fillRect(pos.x + 4, pos.y + 4, rack.width, rack.height);
 
-    ctx.fillStyle = isDecoy ? '#180e29' : CONFIG.COLORS.RACK_OK;
+    ctx.fillStyle = isDecoy ? '#180e29' : (isCorruptedFileError ? '#061f12' : (rack.isUpgraded ? '#111c33' : CONFIG.COLORS.RACK_OK));
     ctx.fillRect(pos.x, pos.y, rack.width, rack.height);
 
     if (isBossHost) {
       ctx.strokeStyle = activeBoss.restraintColor || '#00ff9d';
       ctx.lineWidth = 2.5;
+    } else if (isAdminPinTarget) {
+      ctx.strokeStyle = '#00f3ff';
+      ctx.lineWidth = 3;
     } else if (isTarget) {
       ctx.strokeStyle = CONFIG.COLORS.TARGET_BEACON;
+      ctx.lineWidth = 2.5;
+    } else if (isCorruptedFileError) {
+      ctx.strokeStyle = '#22c55e';
       ctx.lineWidth = 2.5;
     } else if (isAuthError) {
       ctx.strokeStyle = CONFIG.COLORS.CONSOLE_AMBER;
@@ -12905,6 +16170,9 @@ class Game {
     } else if (rack.isFailing) {
       ctx.strokeStyle = CONFIG.COLORS.RACK_LED_RED;
       ctx.lineWidth = 2;
+    } else if (rack.isUpgraded) {
+      ctx.strokeStyle = isNearest ? '#fde047' : '#fbbf24';
+      ctx.lineWidth = 1.8;
     } else {
       ctx.strokeStyle = isNearest ? CONFIG.COLORS.PLAYER : CONFIG.COLORS.RACK_OK_BORDER;
       ctx.lineWidth = 1;
@@ -12912,13 +16180,16 @@ class Game {
     ctx.strokeRect(pos.x, pos.y, rack.width, rack.height);
 
     const unitHeight = 14;
+    let bladeIdx = 0;
     for (let uY = pos.y + 6; uY < pos.y + rack.height - 6; uY += unitHeight) {
-      ctx.fillStyle = isDecoy ? '#261238' : '#0f172a';
+      ctx.fillStyle = isDecoy ? '#261238' : (rack.isUpgraded ? '#172542' : '#0f172a');
       ctx.fillRect(pos.x + 4, uY, rack.width - 8, unitHeight - 2);
 
       let ledColor = CONFIG.COLORS.RACK_LED_GREEN;
       if (rack.isFailing) {
-        if (isAuthError) {
+        if (isCorruptedFileError) {
+          ledColor = (Math.floor(rack.alertTimer * 8) % 2 === 0) ? '#22c55e' : '#052e16';
+        } else if (isAuthError) {
           ledColor = (Math.floor(rack.alertTimer * 5) % 2 === 0) ? CONFIG.COLORS.CONSOLE_AMBER : '#523803';
         } else if (isChainError) {
           ledColor = (Math.floor(rack.alertTimer * 5) % 2 === 0) ? '#e879f9' : '#4a044e';
@@ -12931,29 +16202,36 @@ class Game {
         } else {
           ledColor = (Math.floor(rack.alertTimer * 6) % 2 === 0) ? CONFIG.COLORS.RACK_LED_RED : '#550e1d';
         }
+      } else if (isAdminPinTarget) {
+        ledColor = (Math.floor(performance.now() * 0.008) % 2 === 0) ? '#00f3ff' : '#22c55e';
       } else if (isDecoy) {
         ledColor = (Math.floor(this.incidentTimer * 5) % 2 === 0) ? '#c084fc' : '#2e1065';
       } else if (isTarget) {
         ledColor = (Math.floor(this.incidentTimer * 6) % 2 === 0) ? '#00ff9d' : '#044e2e';
+      } else if (rack.isUpgraded) {
+        const upgColors = ['#fbbf24', '#00f3ff', '#c084fc'];
+        ledColor = upgColors[(bladeIdx + Math.floor(this.gameTime * 2)) % upgColors.length];
       }
 
       ctx.fillStyle = ledColor;
       ctx.fillRect(pos.x + 8, uY + 4, 4, 4);
 
-      ctx.fillStyle = isTarget ? '#00ff9d' : (isDecoy ? '#c084fc' : '#38bdf8');
-      ctx.fillRect(pos.x + rack.width - 16, uY + 4, 3, 3);
-      ctx.fillRect(pos.x + rack.width - 10, uY + 4, 3, 3);
+      if (rack.isUpgraded && !rack.isFailing && !isTarget && !isDecoy) {
+        ctx.fillStyle = (bladeIdx % 2 === 0) ? '#fbbf24' : '#c084fc';
+        ctx.fillRect(pos.x + rack.width - 16, uY + 4, 3, 3);
+        ctx.fillStyle = (bladeIdx % 2 === 0) ? '#00f3ff' : '#fbbf24';
+        ctx.fillRect(pos.x + rack.width - 10, uY + 4, 3, 3);
+      } else {
+        ctx.fillStyle = isTarget ? '#00ff9d' : (isCorruptedFileError ? '#4ade80' : (isDecoy ? '#c084fc' : '#38bdf8'));
+        ctx.fillRect(pos.x + rack.width - 16, uY + 4, 3, 3);
+        ctx.fillRect(pos.x + rack.width - 10, uY + 4, 3, 3);
+      }
+      bladeIdx++;
     }
 
-    // 45s (or 60s Gold NetOps / 90s Chain / 30s Bug) Overheat Countdown Bar (if failing)
+    // 45s (or 60s Gold NetOps / 60s Corrupted File / 90s Chain / 30s Bug + 5s Upgraded) Overheat Countdown Bar (if failing)
     if (rack.isFailing) {
-      const isGoldNetOps = Boolean(this.activeSynergies?.netops >= 3);
-      let maxTime = (CONFIG.ERRORS.CRITICAL_FAIL_TIME ?? 45.0) + (isGoldNetOps ? 15.0 : 0);
-      if (rack.error?.type === CONFIG.ERRORS.CHAIN_WIRES) {
-        maxTime = (CONFIG.ERRORS.CHAIN_WIRES_TIME ?? 90.0) + (isGoldNetOps ? 15.0 : 0);
-      } else if (rack.error?.type === CONFIG.ERRORS.SERVER_BUG) {
-        maxTime = (CONFIG.ERRORS.BUG_RACK_EXPLODE_TIME ?? 30.0);
-      }
+      const maxTime = rack.getMaxErrorTime ? rack.getMaxErrorTime(this) : (CONFIG.ERRORS.CRITICAL_FAIL_TIME ?? 45.0);
       const progress = (rack.error?.type === CONFIG.ERRORS.SERVER_BUG && typeof rack.error?.bugTimer === 'number')
         ? Math.min(1.0, Math.max(0, 1 - rack.error.bugTimer / maxTime))
         : Math.min(1.0, rack.failDuration / maxTime);
@@ -12961,6 +16239,7 @@ class Game {
       ctx.fillRect(pos.x + 4, pos.y + rack.height - 8, rack.width - 8, 4);
       let barColor = '#ffaa00';
       if (progress > 0.7) barColor = '#ff2a55';
+      else if (isCorruptedFileError) barColor = '#22c55e';
       else if (isChainError) barColor = '#e879f9';
       else if (isRebootError || isCoolantError) barColor = '#00f3ff';
       else if (isGlitchError) barColor = '#c084fc';
@@ -13042,6 +16321,19 @@ class Game {
       ctx.strokeRect(pos.x - 4, pos.y - 18, rack.width + 8, 8);
     }
 
+    // 15-Second Continuous Server Upgrade Live Meter
+    if (this.upgradingRack === rack && (this.upgradeHoldTime || 0) > 0) {
+      const req = CONFIG.RACKS.UPGRADE_HOLD_TIME ?? 15.0;
+      const p = Math.min(1.0, this.upgradeHoldTime / req);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+      ctx.fillRect(pos.x - 6, pos.y - 20, rack.width + 12, 9);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(pos.x - 6, pos.y - 20, (rack.width + 12) * p, 9);
+      ctx.strokeStyle = '#00f3ff';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(pos.x - 6, pos.y - 20, rack.width + 12, 9);
+    }
+
     // Rack ID & Countdown Timer label
     ctx.font = '600 9px "JetBrains Mono", monospace';
     if (rack.isFailing) {
@@ -13057,19 +16349,18 @@ class Game {
         else if (rack.error?.type === CONFIG.ERRORS.SERVER_SMALL_VIRUS) actTag = 'DISINFECT [E]';
         ctx.fillText(`${rack.id} [${actTag}]`, pos.x + rack.width / 2, pos.y - 4);
       } else {
-        const isGoldNetOps = Boolean(this.activeSynergies?.netops >= 3);
-        const maxFailTime = (rack.error?.type === CONFIG.ERRORS.CHAIN_WIRES ? (CONFIG.ERRORS.CHAIN_WIRES_TIME ?? 90.0) :
-          (rack.error?.type === CONFIG.ERRORS.SERVER_BUG ? (CONFIG.ERRORS.BUG_RACK_EXPLODE_TIME ?? 30.0) :
-            (rack.error?.type === CONFIG.ERRORS.SERVER_SMALL_VIRUS ? (CONFIG.ERRORS.SMALL_VIRUS_TIME ?? 60.0) :
-              ((CONFIG.ERRORS.CRITICAL_FAIL_TIME ?? 45.0) + (isGoldNetOps ? 15 : 0)))));
+        const maxFailTime = rack.getMaxErrorTime ? rack.getMaxErrorTime(this) : (CONFIG.ERRORS.CRITICAL_FAIL_TIME ?? 45.0);
         const timeLeft = (rack.error?.type === CONFIG.ERRORS.SERVER_BUG && typeof rack.error?.bugTimer === 'number')
           ? Math.max(0, Math.ceil(rack.error.bugTimer))
-          : Math.max(0, Math.ceil(maxFailTime - rack.failDuration));
+          : (rack.error?.type === CONFIG.ERRORS.SERVER_SMALL_VIRUS && typeof rack.error?.virusTimer === 'number')
+            ? Math.max(0, Math.ceil(rack.error.virusTimer))
+            : Math.max(0, Math.ceil(maxFailTime - rack.failDuration));
         let tag = '';
         if (isTarget) {
           tag = ' TARGET';
           lblColor = CONFIG.COLORS.TARGET_BEACON;
-        } else if (rack.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT) { lblColor = '#ff5500'; tag = ' FIRE'; }
+        } else if (isCorruptedFileError) { lblColor = '#22c55e'; tag = ' FILE'; }
+        else if (rack.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT) { lblColor = '#ff5500'; tag = ' FIRE'; }
         else if (isChainError) { lblColor = '#e879f9'; tag = ' BUS'; }
         else if (isRebootError) { lblColor = '#00f3ff'; tag = ' REBOOT'; }
         else if (isCoolantError) { lblColor = '#00f3ff'; tag = ' CRYO'; }
@@ -13079,7 +16370,7 @@ class Game {
         else if (rack.error?.type === CONFIG.ERRORS.SERVER_SMALL_VIRUS) { lblColor = '#10b981'; tag = ' VIRUS'; }
         ctx.fillStyle = lblColor;
         ctx.textAlign = 'center';
-        ctx.fillText(`${rack.id} [${timeLeft}s!${tag}]`, pos.x + rack.width / 2, pos.y - 4);
+        ctx.fillText(`${rack.id}${rack.isUpgraded ? '★' : ''} [${timeLeft}s!${tag}]`, pos.x + rack.width / 2, pos.y - 4);
       }
 
       // Smaller on-screen directional alert arrow pointing down at this failing rack
@@ -13108,10 +16399,32 @@ class Game {
       ctx.stroke();
 
       ctx.restore();
+    } else if (isAdminPinTarget) {
+      ctx.fillStyle = '#00f3ff';
+      ctx.textAlign = 'center';
+      ctx.fillText(`🔑 ${rack.id} [ADMIN PIN]`, pos.x + rack.width / 2, pos.y - 4);
+      const bob = Math.sin(performance.now() * 0.01) * 3;
+      ctx.save();
+      ctx.translate(pos.x + rack.width / 2, pos.y - 24 + bob);
+      ctx.rotate(Math.PI / 2);
+      ctx.scale(0.55, 0.55);
+      ctx.fillStyle = '#00f3ff';
+      ctx.beginPath();
+      ctx.moveTo(14, 0);
+      ctx.lineTo(-8, -10);
+      ctx.lineTo(-3, 0);
+      ctx.lineTo(-8, 10);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     } else if (isDecoy) {
       ctx.fillStyle = '#c084fc';
       ctx.textAlign = 'center';
       ctx.fillText(`${rack.id} [DECOY]`, pos.x + rack.width / 2, pos.y - 4);
+    } else if (rack.isUpgraded) {
+      ctx.fillStyle = isTarget ? '#00ff9d' : '#fbbf24';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${rack.id} ★`, pos.x + rack.width / 2, pos.y - 4);
     } else {
       ctx.fillStyle = isTarget ? '#00ff9d' : '#64748b';
       ctx.textAlign = 'center';
@@ -13125,10 +16438,30 @@ class Game {
 
     // Boss host rack containment wire prompt
     const activeBoss = this.activeBoss || this.bugBoss;
-    if (activeBoss && activeBoss.isAlive && (rack.isBossHost || rack === this.bossHostRack) && !this.activeCable) {
+    const isAdminPinTarget = Boolean(
+      activeBoss && activeBoss.isAlive && activeBoss instanceof CorruptedFileBoss &&
+      activeBoss.phase === 'ADMIN_PIN_SCAN' &&
+      activeBoss.adminTargetRackIds.has(rack.id) &&
+      !activeBoss.scannedAdminRackIds.has(rack.id)
+    );
+    const carriedCables = this.getAllActiveCables();
+
+    if (activeBoss && activeBoss.isAlive && (rack.isBossHost || rack === this.bossHostRack) && carriedCables.length === 0) {
       if (activeBoss instanceof BugBoss) {
         label = `⚠️ EMERGENCE POINT ➔ GET ROPE AT SUPPLIES CLOSET`;
         badgeColor = '#f59e0b';
+      } else if (activeBoss instanceof CorruptedFileBoss) {
+        if (activeBoss.phase === 'TERMINAL_HOLD') {
+          label = `🙂 PHASE 1: HOLD [E] 10s AT TERMINAL`;
+        } else if (activeBoss.phase === 'ADMIN_PIN_SCAN') {
+          label = `🔑 PHASE 2: SCAN 5 HIGHLIGHTED SERVERS (${activeBoss.scannedAdminRackIds.size}/5)`;
+        } else {
+          label = `🪢 PHASE 3: GET HEAVY ROPE AT SUPPLIES CLOSET & WRAP 3x`;
+        }
+        badgeColor = '#22c55e';
+      } else if (activeBoss instanceof TrojanHorseBoss) {
+        label = `🐴 TROJAN BREACH ➔ GET FIREWALL AT SUPPLIES CLOSET & PRESS [R]`;
+        badgeColor = '#ef4444';
       } else if (activeBoss instanceof ThermalGolemBoss) {
         label = `⚠️ EMERGENCE POINT ➔ GET EXTINGUISHER AT SUPPLIES CLOSET`;
         badgeColor = '#ff5500';
@@ -13145,77 +16478,120 @@ class Game {
         label = `💥 DESTROYED (NEED ${cost} ⚡ TO REPLACE)`;
         badgeColor = '#ff2a55';
       }
-    } else if (this.activeCable) {
-      if (this.activeCable instanceof MultiHopCable) {
-        const target = this.activeCable.getCurrentTargetRack();
-        if (target && target.id === rack.id) {
-          label = `[E] PLUG IN HOP (${this.activeCable.currentHopIndex}/${this.activeCable.hops.length - 1})`;
-          badgeColor = '#00ff9d';
-        } else if (rack.id === this.activeCable.sourceRack.id) {
-          label = `[E] CANCEL BUS CHAIN`;
-          badgeColor = '#8899ac';
-        }
-      } else {
-        const isContainmentWire = activeBoss?.isAlive && (this.activeCable instanceof ContainmentWire);
-        if (isContainmentWire) {
-          if (rack.id === this.activeCable.sourceRack?.id) {
-            label = `[E] DROP / REEL IN ${activeBoss.restraintName?.toUpperCase() || 'ROPE'}`;
-            badgeColor = '#8899ac';
-          } else {
-            label = `WRAP ${activeBoss.restraintName?.toUpperCase() || 'ROPE'} AROUND ${activeBoss.name?.toUpperCase() || 'BOSS'}!`;
-            badgeColor = activeBoss.restraintColor || '#f59e0b';
-          }
-        } else {
-          const isTarget = this.activeCable.targetRack?.id === rack.id;
-          if (isTarget) {
-            label = `[E] PLUG IN CABLE`;
+    } else if (carriedCables.length > 0) {
+      let matchedTargetLabel = null;
+      for (const cable of carriedCables) {
+        if (cable instanceof MultiHopCable) {
+          const target = cable.getCurrentTargetRack();
+          if (target && target.id === rack.id) {
+            matchedTargetLabel = `[E] PLUG IN HOP (${cable.currentHopIndex}/${cable.hops.length - 1})`;
             badgeColor = '#00ff9d';
-          } else if (rack.id === this.activeCable.sourceRack.id) {
-            label = `[E] CANCEL / REEL IN`;
-            badgeColor = '#8899ac';
+            break;
+          }
+        } else if (cable instanceof PatchCable) {
+          if (cable.targetRack?.id === rack.id) {
+            matchedTargetLabel = `[E] PLUG IN CABLE`;
+            badgeColor = '#00ff9d';
+            break;
           }
         }
       }
+
+      if (matchedTargetLabel) {
+        label = matchedTargetLabel;
+      } else if (this.activeCable instanceof RackRestraintRope) {
+        if (rack.isFailing && rack.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE) {
+          label = `🪢 CIRCLE ${rack.id} 360° TO EXECUTE CORRUPTED FILE!`;
+          badgeColor = '#22c55e';
+        } else {
+          label = `🪢 CARRYING HEAVY ROPE (-30% SPD) | [Q] DROP`;
+          badgeColor = '#f59e0b';
+        }
+      } else if (activeBoss?.isAlive && (this.activeCable instanceof ContainmentWire)) {
+        if (rack.id === this.activeCable.sourceRack?.id) {
+          label = `[E] DROP / REEL IN ${activeBoss.restraintName?.toUpperCase() || 'ROPE'}`;
+          badgeColor = '#8899ac';
+        } else {
+          label = `WRAP ${activeBoss.restraintName?.toUpperCase() || 'ROPE'} AROUND ${activeBoss.name?.toUpperCase() || 'BOSS'}!`;
+          badgeColor = activeBoss.restraintColor || '#f59e0b';
+        }
+      } else {
+        const isWireFault = rack.isFailing && (
+          rack.error?.type === CONFIG.ERRORS.RUN_WIRE ||
+          rack.error?.type === CONFIG.ERRORS.CABLE_DISCONNECT ||
+          rack.error?.type === CONFIG.ERRORS.CHAIN_WIRES ||
+          rack.error?.type === CONFIG.ERRORS.MULTI_CABLE_CHAIN
+        );
+        const alreadyFromHere = carriedCables.some(c => c.sourceRack?.id === rack.id);
+        if (isWireFault && !alreadyFromHere && this.player?.hasTriLink && carriedCables.length < 3) {
+          label = `🔱 [E] GRAB ADDITIONAL WIRE (${carriedCables.length}/3)`;
+          badgeColor = '#a855f7';
+        } else if (alreadyFromHere) {
+          label = `[E] CANCEL / REEL IN`;
+          badgeColor = '#8899ac';
+        } else if (isAdminPinTarget) {
+          label = `🔑 [E] SCAN ADMIN PERMISSION PIN [${rack.code}]`;
+          badgeColor = '#00f3ff';
+        } else if (rack.isFailing && !isWireFault) {
+          const errType = rack.error?.type;
+          if (errType === CONFIG.ERRORS.ACCESS_DENIED || errType === CONFIG.ERRORS.AUTH_LOCKOUT || errType === CONFIG.ERRORS.PHANTOM_GLITCH) {
+            label = `[E] SCAN PIN [${rack.code}] (KEEPING WIRE)`;
+            badgeColor = '#ffaa00';
+          } else if (errType === CONFIG.ERRORS.RESTART_REQUIRED || errType === CONFIG.ERRORS.HARD_REBOOT) {
+            label = `[E] SCAN POWER ERROR (KEEPING WIRE)`;
+            badgeColor = '#00f3ff';
+          } else if (errType === CONFIG.ERRORS.SERVER_BUG) {
+            label = `[E] SCAN BUG FAULT (KEEPING WIRE)`;
+            badgeColor = '#ff2a55';
+          } else if (errType === CONFIG.ERRORS.SERVER_SMALL_VIRUS) {
+            label = `[E] SCAN VIRUS FAULT (KEEPING WIRE)`;
+            badgeColor = '#10b981';
+          }
+        }
+      }
+    } else if (isAdminPinTarget) {
+      label = `🔑 [E] SCAN ADMIN PERMISSION PIN [${rack.code}]`;
+      badgeColor = '#00f3ff';
     } else if (rack.isFailing) {
-      const isGoldNetOps = Boolean(this.activeSynergies?.netops >= 3);
-      const maxFailTime = (rack.error?.type === CONFIG.ERRORS.CHAIN_WIRES ? (CONFIG.ERRORS.CHAIN_WIRES_TIME ?? 90.0) :
-        (rack.error?.type === CONFIG.ERRORS.SERVER_BUG ? (CONFIG.ERRORS.BUG_RACK_EXPLODE_TIME ?? 30.0) :
-          (rack.error?.type === CONFIG.ERRORS.SERVER_SMALL_VIRUS ? (CONFIG.ERRORS.SMALL_VIRUS_TIME ?? 60.0) :
-            ((CONFIG.ERRORS.CRITICAL_FAIL_TIME ?? 45.0) + (isGoldNetOps ? 15 : 0)))));
+      const maxFailTime = rack.getMaxErrorTime ? rack.getMaxErrorTime(this) : (CONFIG.ERRORS.CRITICAL_FAIL_TIME ?? 45.0);
       const timeLeft = (rack.error?.type === CONFIG.ERRORS.SERVER_BUG && typeof rack.error?.bugTimer === 'number')
         ? Math.max(0, Math.ceil(rack.error.bugTimer))
-        : Math.max(0, Math.ceil(maxFailTime - rack.failDuration));
+        : (rack.error?.type === CONFIG.ERRORS.SERVER_SMALL_VIRUS && typeof rack.error?.virusTimer === 'number')
+          ? Math.max(0, Math.ceil(rack.error.virusTimer))
+          : Math.max(0, Math.ceil(maxFailTime - rack.failDuration));
       const errType = rack.error?.type;
 
       if (errType === CONFIG.ERRORS.RUN_WIRE || errType === CONFIG.ERRORS.CABLE_DISCONNECT) {
         const partner = rack.error?.partnerRack || rack.error?.targetRack;
-        label = `[E] GRAB CABLE [${timeLeft}s!] ➔ ${partner?.id || 'PARTNER NODE'}`;
+        label = this.player?.hasTriLink
+          ? `🔱 [E] GRAB WIRE(S) [${timeLeft}s!] ➔ ${partner?.id || 'PARTNER NODE'}`
+          : `[E] GRAB CABLE [${timeLeft}s!] ➔ ${partner?.id || 'PARTNER NODE'}`;
         badgeColor = '#ff8800';
       } else if (errType === CONFIG.ERRORS.CHAIN_WIRES || errType === CONFIG.ERRORS.MULTI_CABLE_CHAIN) {
         const chainCount = rack.error?.hops ? rack.error.hops.length : 3;
         label = `[E] GRAB CHAIN CABLE [${timeLeft}s!] ➔ ${chainCount} SERVERS`;
         badgeColor = '#e879f9';
+      } else if (errType === CONFIG.ERRORS.SERVER_CORRUPTED_FILE) {
+        label = `🙂 CORRUPTED FILE ➔ GET HEAVY ROPE AT SUPPLIES CLOSET & WRAP 1x (${timeLeft}s!)`;
+        badgeColor = '#22c55e';
       } else if (errType === CONFIG.ERRORS.RESTART_REQUIRED || errType === CONFIG.ERRORS.HARD_REBOOT) {
-        const req = (this.activeSynergies?.netops >= 2) ? 3.0 : (CONFIG.ERRORS.REBOOT_HOLD_TIME ?? 5.0);
-        const hasPinOrBugError = this.racks.some(r => r.isFailing && !r.isDestroyed && (r.error?.type === CONFIG.ERRORS.ACCESS_DENIED || r.error?.type === CONFIG.ERRORS.AUTH_LOCKOUT || r.error?.type === CONFIG.ERRORS.SERVER_BUG));
+        const req = CONFIG.ERRORS.TERMINAL_POWER_HOLD_TIME ?? 3.0;
         if (rack.isShutdown && rack.rebootAllowed) {
           if (this.rebootingRack === rack && this.rebootHoldTime > 0) {
             const prog = Math.min(req, this.rebootHoldTime).toFixed(1);
             label = `⚡ REBOOTING: ${prog}s / ${req.toFixed(1)}s (HOLD [E])`;
             badgeColor = '#00f3ff';
           } else {
-            label = hasPinOrBugError
-              ? `⚡ HOLD [E] TO REBOOT (${req.toFixed(1)}s) | [G] REDIRECT POWER`
-              : `⚡ HOLD [E] TO REBOOT (${req.toFixed(1)}s)`;
+            label = `⚡ HOLD [E] TO REBOOT (${req.toFixed(1)}s)`;
             badgeColor = '#00ff9d';
           }
         } else {
           if (!rack.error?.hasBeenInspected) {
-            label = `[E] SCAN PIN [${rack.code}] ➔ PULL SWITCH AT TERMINAL [${timeLeft}s!]`;
-            badgeColor = '#ff2a55';
+            label = `[E] SCAN POWER ERROR ➔ HOLD 3s AT TERMINAL [${timeLeft}s!]`;
+            badgeColor = '#00f3ff';
           } else {
-            label = `🛑 NOT SHUT DOWN ➔ PULL SWITCH AT TERMINAL [PIN: ${rack.code}]`;
-            badgeColor = '#ff5500';
+            label = `⚡ POWER ERROR ➔ HOLD 3s AT NOC TERMINAL [${timeLeft}s!]`;
+            badgeColor = '#00ff9d';
           }
         }
       } else if (errType === CONFIG.ERRORS.SERVER_BUG) {
@@ -13231,10 +16607,10 @@ class Game {
         } else {
           const bugSecs = Math.max(0, Math.ceil(rack.error?.bugTimer ?? (CONFIG.ERRORS.BUG_RACK_EXPLODE_TIME ?? 30.0)));
           if (!rack.error?.hasBeenInspected) {
-            label = `[E] SCAN PIN [${rack.code}] ➔ SHUT DOWN OR REDIRECT POWER [${bugSecs}s!]`;
+            label = `[E] SCAN BUG FAULT ➔ CLICK AT TERMINAL [${bugSecs}s!]`;
             badgeColor = '#ff2a55';
           } else {
-            label = `[G] REDIRECT POWER OR PIN [${rack.code}] TO TRAP BUG [${bugSecs}s!]`;
+            label = `🐛 SCANNED ➔ CLICK AT NOC TERMINAL TO TRAP BUG [${bugSecs}s!]`;
             badgeColor = '#ffaa00';
           }
         }
@@ -13247,7 +16623,7 @@ class Game {
           label = `🧯 HOLD [E] TO SPRAY FIRE EXTINGUISHER (${timeLeft}s!)`;
           badgeColor = '#ff5500';
         } else {
-          label = `🔥 ${rack.id} ON FIRE ➔ RETRIEVE EXTINGUISHER FROM SUPPLIES CLOSET [CANNOT SCAN] (${timeLeft}s!)`;
+          label = `🔥 ${rack.id} ON FIRE ➔ RETRIEVE EXTINGUISHER FROM SUPPLIES CLOSET (${timeLeft}s!)`;
           badgeColor = '#ff3b30';
         }
       } else if (errType === CONFIG.ERRORS.SERVER_SMALL_VIRUS) {
@@ -13262,28 +16638,43 @@ class Game {
           }
         } else {
           if (!rack.error?.hasBeenInspected) {
-            label = `[E] SCAN PIN [${rack.code}] ➔ TYPE AT TERMINAL [${timeLeft}s!]`;
+            label = `[E] SCAN VIRUS FAULT ➔ CLICK AT TERMINAL [${timeLeft}s!]`;
             badgeColor = '#ff2a55';
           } else {
-            label = `PIN: ${rack.code} ➔ TYPE AT TERMINAL TO SHUT DOWN [${timeLeft}s!]`;
+            label = `🦠 SCANNED ➔ CLICK AT TERMINAL TO SHUT DOWN [${timeLeft}s!]`;
             badgeColor = '#10b981';
           }
         }
       } else if (errType === CONFIG.ERRORS.ACCESS_DENIED || errType === CONFIG.ERRORS.AUTH_LOCKOUT || errType === CONFIG.ERRORS.PHANTOM_GLITCH) {
         if (!rack.error?.hasBeenInspected) {
-          label = `[E] SCAN PIN [${rack.code}] (${timeLeft}s!)`;
+          label = `[E] SCAN PIN ERROR (${timeLeft}s!)`;
           badgeColor = '#ffb800';
         } else {
-          label = `PIN: ${rack.code} ➔ ENTER AT NOC DESK (${timeLeft}s!)`;
+          label = `🔑 SCANNED ➔ CLICK / [E] AT NOC TERMINAL (${timeLeft}s!)`;
           badgeColor = '#00ff9d';
         }
       }
     } else if (rack.isDecoy) {
-      label = `⚠️ HOLOGRAM DECOY [${rack.decoyCode || 'ERR'}]`;
+      label = `⚠️ HOLOGRAM DECOY`;
       badgeColor = '#c084fc';
+    } else if (this.upgradingRack === rack && (this.upgradeHoldTime || 0) > 0) {
+      const req = CONFIG.RACKS.UPGRADE_HOLD_TIME ?? 15.0;
+      const prog = Math.min(req, this.upgradeHoldTime).toFixed(1);
+      label = `⬆️ UPGRADING ${rack.id}: ${prog}s / ${req.toFixed(0)}s (HOLD - DO NOT STOP!)`;
+      badgeColor = '#fbbf24';
+    } else if (rack.isUpgraded) {
+      label = `★ ${rack.id} UPGRADED (-40% FAULT CHANCE | +5s BUFFER)`;
+      badgeColor = '#fbbf24';
     } else {
-      label = `[E] SCAN PIN [${rack.code}]`;
-      badgeColor = '#00f3ff';
+      const cost = CONFIG.RACKS.UPGRADE_COST ?? 50;
+      const req = CONFIG.RACKS.UPGRADE_HOLD_TIME ?? 15.0;
+      if (this.credits >= cost) {
+        label = `⬆️ HOLD [E] OR CLICK (${req.toFixed(0)}s) TO UPGRADE SERVER (${cost} ⚡)`;
+        badgeColor = '#00f3ff';
+      } else {
+        label = `🔒 UPGRADE SERVER (NEED ${cost} ⚡)`;
+        badgeColor = '#94a3b8';
+      }
     }
 
     if (!label) return;
@@ -13309,24 +16700,120 @@ class Game {
     ctx.restore();
   }
 
+  getTerminalPromptStatus() {
+    const activeBoss = this.activeBoss || this.bugBoss;
+    if (activeBoss?.isAlive && activeBoss instanceof CorruptedFileBoss && activeBoss.phase === 'TERMINAL_HOLD') {
+      const reqB4 = activeBoss.terminalHoldRequired || 10.0;
+      const progB4 = Math.min(1.0, (activeBoss.terminalHoldProgress || 0) / reqB4);
+      return {
+        label: `🙂 HOLD [E] 10s TO EXECUTE CORRUPT_SYS.EXE`,
+        color: '#22c55e',
+        progress: progB4,
+        pinRack: null,
+        powerRack: null,
+      };
+    }
+
+    if (this.player?.hasPatchDrone && Array.isArray(this.scannedPins) && this.scannedPins.length > 0) {
+      this.pruneScannedPins();
+      if (this.scannedPins.length > 0) {
+        return {
+          label: `🛸 CLICK OR [E] SENTRY BATCH FIX (${this.scannedPins.length} SCANNED)`,
+          color: '#00ff9d',
+          progress: this.terminalHoldMode === 'SENTRY_REBOOT' ? Math.min(1.0, (this.terminalHoldTime || 0) / Math.max(0.1, this.terminalHoldRequired || 2.5)) : 0,
+          pinRack: null,
+          powerRack: null,
+        };
+      }
+    }
+
+    const scannedPowerCount = this.racks.filter(r =>
+      r && r.isFailing && !r.isDestroyed &&
+      (r.error?.type === CONFIG.ERRORS.RESTART_REQUIRED || r.error?.type === CONFIG.ERRORS.HARD_REBOOT) &&
+      (r.error?.hasBeenInspected || r.isRevealed)
+    ).length;
+
+    const req = CONFIG.ERRORS.TERMINAL_POWER_HOLD_TIME ?? 3.0;
+    if (this.terminalPowerTargetRack && this.terminalPowerHoldTime > 0) {
+      const prog = Math.min(req, this.terminalPowerHoldTime).toFixed(1);
+      const targetTag = scannedPowerCount > 1 ? `${scannedPowerCount} SERVERS` : this.terminalPowerTargetRack.id;
+      return {
+        label: `⚡ FIXING POWER (${targetTag}): ${prog}s / ${req.toFixed(1)}s (HOLD)`,
+        color: '#00f3ff',
+        progress: Math.min(1.0, this.terminalPowerHoldTime / req),
+        pinRack: null,
+        powerRack: this.terminalPowerTargetRack,
+      };
+    }
+    const memoRack = this.activeCodeMemo?.rackId
+      ? this.racks.find(r => r.id === this.activeCodeMemo.rackId && r.isFailing && !r.isDestroyed)
+      : null;
+    const isMemoPower = memoRack && (
+      memoRack.error?.type === CONFIG.ERRORS.RESTART_REQUIRED ||
+      memoRack.error?.type === CONFIG.ERRORS.HARD_REBOOT
+    );
+    const pinRack = !isMemoPower ? this.getActiveTerminalPinRack() : null;
+    const powerRack = this.getActiveTerminalPowerRack();
+
+    if (pinRack) {
+      return {
+        label: `🔑 CLICK OR [E] TO FIX PIN ERROR (${pinRack.id})`,
+        color: '#ffb800',
+        progress: 0,
+        pinRack,
+        powerRack,
+      };
+    }
+    if (powerRack) {
+      return {
+        label: `⚡ HOLD CLICK OR [E] (3.0s) TO FIX POWER (${powerRack.id})`,
+        color: '#00f3ff',
+        progress: 0,
+        pinRack: null,
+        powerRack,
+      };
+    }
+    return {
+      label: `💻 NOC TERMINAL // ALL SYSTEMS NOMINAL`,
+      color: CONFIG.COLORS.CONSOLE_CYAN,
+      progress: 0,
+      pinRack: null,
+      powerRack: null,
+    };
+  }
+
   renderNOCDeskPrompt(ctx, cam) {
     const pos = cam.toScreen(this.nocDesk.x + this.nocDesk.width / 2, this.nocDesk.y - 14);
-    const label = `[E] ACCESS NOC OVERRIDE TERMINAL`;
+    const status = this.getTerminalPromptStatus();
+    const label = status.label;
 
     ctx.save();
+    if (status.progress > 0) {
+      const barW = this.nocDesk.width;
+      const barX = pos.x - barW / 2;
+      const barY = pos.y - 28;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+      ctx.fillRect(barX, barY, barW, 10);
+      ctx.fillStyle = status.color || '#00f3ff';
+      ctx.fillRect(barX, barY, barW * status.progress, 10);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(barX, barY, barW, 10);
+    }
+
     ctx.font = 'bold 11px "JetBrains Mono", monospace';
     const textWidth = ctx.measureText(label).width;
     const pad = 8;
 
     ctx.fillStyle = 'rgba(7, 10, 18, 0.9)';
-    ctx.strokeStyle = CONFIG.COLORS.CONSOLE_CYAN;
+    ctx.strokeStyle = status.color;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.roundRect(pos.x - textWidth / 2 - pad, pos.y - 14, textWidth + pad * 2, 20, 4);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = CONFIG.COLORS.CONSOLE_CYAN;
+    ctx.fillStyle = status.color;
     ctx.textAlign = 'center';
     ctx.fillText(label, pos.x, pos.y);
     ctx.restore();
@@ -13336,15 +16823,29 @@ class Game {
     const term = targetTerm || this.getNearestPortableTerminal() || this.portableTerminal;
     if (!term) return;
     const pos = cam.toScreen(term.x + term.width / 2, term.y - 14);
-    const label = `[E] ACCESS FIELD NOC TERMINAL  |  [P] RELOCATE`;
+    const status = this.getTerminalPromptStatus();
+    const label = `${status.label}  |  [P] RELOCATE`;
 
     ctx.save();
+    if (status.progress > 0) {
+      const barW = term.width + 30;
+      const barX = pos.x - barW / 2;
+      const barY = pos.y - 28;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+      ctx.fillRect(barX, barY, barW, 8);
+      ctx.fillStyle = status.color || '#00ff9d';
+      ctx.fillRect(barX, barY, barW * status.progress, 8);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(barX, barY, barW, 8);
+    }
+
     ctx.font = 'bold 11px "JetBrains Mono", monospace';
     const textWidth = ctx.measureText(label).width;
     const pad = 8;
 
     ctx.fillStyle = 'rgba(6, 11, 19, 0.92)';
-    ctx.strokeStyle = '#00ff9d';
+    ctx.strokeStyle = status.color;
     ctx.lineWidth = 1.5;
     ctx.shadowColor = 'rgba(0, 255, 157, 0.5)';
     ctx.shadowBlur = 10;
@@ -13353,7 +16854,7 @@ class Game {
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#00ff9d';
+    ctx.fillStyle = status.color;
     ctx.textAlign = 'center';
     ctx.fillText(label, pos.x, pos.y);
     ctx.restore();
@@ -13386,25 +16887,36 @@ class Game {
     if (!this.suppliesCloset) return;
     const pos = cam.toScreen(this.suppliesCloset.x + this.suppliesCloset.width / 2, this.suppliesCloset.y - 14);
     const boss = this.activeBoss || this.bugBoss;
-    let label = '[E] OPEN SUPPLIES CLOSET';
+    let label = '[E] OPEN SUPPLIES CLOSET (MEDKIT 300⚡ / GEAR)';
     let badgeColor = '#38bdf8';
 
     if (boss && boss.isAlive) {
-      if (boss instanceof BugBoss) {
-        if (this.activeCable instanceof RestraintRope) {
+      if (boss instanceof BugBoss || (boss instanceof CorruptedFileBoss && boss.phase === 'ROPE_WRAP')) {
+        if (this.activeCable instanceof RestraintRope && !(this.activeCable instanceof RackRestraintRope)) {
           label = '[E] OPEN SUPPLIES CLOSET (ROPE EQUIPPED)';
           badgeColor = '#f59e0b';
         } else {
-          label = '[E] RETRIEVE HEAVY ROPE';
+          label = '[E] RETRIEVE HEAVY ROPE (-30% SPD)';
           badgeColor = '#f59e0b';
         }
+      } else if (boss instanceof CorruptedFileBoss) {
+        label = '[E] OPEN SUPPLIES CLOSET (MEDKIT / GEAR)';
+        badgeColor = '#22c55e';
+      } else if (boss instanceof TrojanHorseBoss) {
+        if (this.firewallCooldown > 0) {
+          label = `[E] SUPPLIES CLOSET (FIREWALL CD: ${Math.ceil(this.firewallCooldown)}s)`;
+          badgeColor = '#f59e0b';
+        } else {
+          label = `[E] GET FIREWALL CHARGE (${this.firewallCharges || 0} READY — PRESS [R])`;
+          badgeColor = '#ef4444';
+        }
       } else if (boss instanceof ThermalGolemBoss) {
-        label = (this.hasFireExtinguisher || this.hasCryoCanister) ? '[E] OPEN SUPPLIES CLOSET' : '[E] RETRIEVE FIRE EXTINGUISHER';
+        label = (this.hasFireExtinguisher || this.hasCryoCanister) ? '[E] OPEN SUPPLIES CLOSET' : '[E] RETRIEVE FIRE EXTINGUISHER (-30% SPD)';
         badgeColor = '#ff5500';
       } else if (boss instanceof GlitchedSpriteBoss) {
         if (this.emergencyCannonCooldown > 0) {
           const secs = Math.ceil(this.emergencyCannonCooldown);
-          label = `[E] AMMO RECHARGING (${secs}s)`;
+          label = `[E] SUPPLIES CLOSET (AMMO CD: ${secs}s)`;
           badgeColor = '#f59e0b';
         } else {
           label = `[E] GET EMERGENCY CANNON CHARGE (${this.cannonCharges || 0} ARMED)`;
@@ -13415,8 +16927,11 @@ class Game {
         badgeColor = '#00ff9d';
       }
     } else if (!this.hasFireExtinguisher && this.racks.some(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT)) {
-      label = '[E] RETRIEVE FIRE EXTINGUISHER';
+      label = '[E] RETRIEVE FIRE EXTINGUISHER (-30% SPD)';
       badgeColor = '#ff5500';
+    } else if (!(this.activeCable instanceof RackRestraintRope) && this.racks.some(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE)) {
+      label = '[E] RETRIEVE HEAVY EXECUTION ROPE (-30% SPD)';
+      badgeColor = '#22c55e';
     }
 
     ctx.save();
@@ -13637,39 +17152,47 @@ class Game {
       ctx.fillText(`${labelText} (${Math.round(distance / 10)}m)`, edgeX, edgeY + 28);
     };
 
-    // Identify current cable destination target to avoid duplicate/overlapping radar arrows
-    let cableTargetId = null;
-    if (this.activeCable) {
-      if (this.activeCable instanceof MultiHopCable) {
-        cableTargetId = this.activeCable.getCurrentTargetRack()?.id;
-      } else if (this.activeCable.targetRack) {
-        cableTargetId = this.activeCable.targetRack.id;
+    // Identify current cable destination targets (supports up to 3 Tri-Link cables)
+    const cableTargetIds = new Set();
+    for (const cable of this.getAllActiveCables()) {
+      if (cable instanceof MultiHopCable) {
+        const t = cable.getCurrentTargetRack();
+        if (t) cableTargetIds.add(t.id);
+      } else if (!(cable instanceof ContainmentWire) && cable.targetRack) {
+        cableTargetIds.add(cable.targetRack.id);
       }
     }
 
     // 1. Active Failing Racks (Destroyed racks are omitted to eliminate HUD radar clutter)
     for (const rack of alertRacks) {
       if (rack.isFailing && !rack.isDestroyed) {
-        // If this failing rack is the active cable's target server, omit the red alert arrow
-        // so it doesn't render directly on top of the green target destination arrow
-        if (cableTargetId && rack.id === cableTargetId) {
+        if (cableTargetIds.has(rack.id)) {
           continue;
         }
         const isGoldNetOps = Boolean(this.activeSynergies?.netops >= 3);
-        const maxFailTime = (CONFIG.ERRORS.CRITICAL_FAIL_TIME ?? 30) + (isGoldNetOps ? 15 : 0);
-        const timeLeft = Math.max(0, Math.ceil(maxFailTime - rack.failDuration));
+        const maxFailTime = (rack.error?.type === CONFIG.ERRORS.CHAIN_WIRES ? (CONFIG.ERRORS.CHAIN_WIRES_TIME ?? 90.0) :
+          (rack.error?.type === CONFIG.ERRORS.SERVER_BUG ? (CONFIG.ERRORS.BUG_RACK_EXPLODE_TIME ?? 30.0) :
+            (rack.error?.type === CONFIG.ERRORS.SERVER_SMALL_VIRUS ? (CONFIG.ERRORS.SMALL_VIRUS_TIME ?? 60.0) :
+              (rack.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE ? ((CONFIG.ERRORS.CORRUPTED_FILE_TIME ?? 60.0) + (isGoldNetOps ? 15 : 0)) :
+                ((CONFIG.ERRORS.CRITICAL_FAIL_TIME ?? 45.0) + (isGoldNetOps ? 15 : 0))))));
+        const timeLeft = (rack.error?.type === CONFIG.ERRORS.SERVER_BUG && typeof rack.error?.bugTimer === 'number')
+          ? Math.max(0, Math.ceil(rack.error.bugTimer))
+          : Math.max(0, Math.ceil(maxFailTime - rack.failDuration));
         let indicatorColor = CONFIG.COLORS.RACK_LED_RED;
         let suffix = 'CABLE';
-        if (rack.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT) {
+        if (rack.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE) {
+          indicatorColor = '#22c55e';
+          suffix = 'FILE';
+        } else if (rack.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT) {
           indicatorColor = '#ff5500';
           suffix = 'FIRE';
-        } else if (rack.error?.type === CONFIG.ERRORS.AUTH_LOCKOUT) {
+        } else if (rack.error?.type === CONFIG.ERRORS.AUTH_LOCKOUT || rack.error?.type === CONFIG.ERRORS.ACCESS_DENIED) {
           indicatorColor = CONFIG.COLORS.CONSOLE_AMBER;
           suffix = 'PIN';
-        } else if (rack.error?.type === CONFIG.ERRORS.MULTI_CABLE_CHAIN) {
+        } else if (rack.error?.type === CONFIG.ERRORS.MULTI_CABLE_CHAIN || rack.error?.type === CONFIG.ERRORS.CHAIN_WIRES) {
           indicatorColor = '#e879f9';
           suffix = 'CHAIN';
-        } else if (rack.error?.type === CONFIG.ERRORS.HARD_REBOOT) {
+        } else if (rack.error?.type === CONFIG.ERRORS.HARD_REBOOT || rack.error?.type === CONFIG.ERRORS.RESTART_REQUIRED) {
           indicatorColor = '#00f3ff';
           suffix = 'REBOOT';
         } else if (rack.error?.type === CONFIG.ERRORS.COOLANT_LEAK) {
@@ -13698,24 +17221,21 @@ class Game {
       }
     }
 
-    // 2. Active Cable Destination Beacon
-    if (this.activeCable) {
+    // 2. Active Cable Destination Beacons (supports all carried Tri-Link cables)
+    for (const cable of this.getAllActiveCables()) {
       let target = null;
       let beaconColor = CONFIG.COLORS.TARGET_BEACON;
       let label = 'TARGET';
 
-      const activeBoss = this.activeBoss || this.bugBoss;
-      const isContainmentWire = activeBoss?.isAlive && (this.activeCable instanceof ContainmentWire);
-
-      if (isContainmentWire) {
-        // Active containment wire is meant for the boss; section 4 points directly to the active boss!
-        target = null;
-      } else if (this.activeCable instanceof MultiHopCable) {
-        target = this.activeCable.getCurrentTargetRack();
-        beaconColor = CONFIG.COLORS.TARGET_BEACON; // Emerald green beacon!
-        label = `CHAIN HOP (${this.activeCable.currentHopIndex}/${this.activeCable.hops.length - 1}): ${target?.id}`;
+      if (cable instanceof ContainmentWire) {
+        // Boss rope & RackRestraintRope handled by boss / failing rack beacons
+        continue;
+      } else if (cable instanceof MultiHopCable) {
+        target = cable.getCurrentTargetRack();
+        beaconColor = CONFIG.COLORS.TARGET_BEACON;
+        label = `CHAIN HOP (${cable.currentHopIndex}/${cable.hops.length - 1}): ${target?.id}`;
       } else {
-        target = this.activeCable.targetRack;
+        target = cable.targetRack;
         label = `TARGET: ${target?.id}`;
       }
 
@@ -13729,39 +17249,74 @@ class Game {
       }
     }
 
-    // 3. South NOC Desk Beacon (shows once the player has acquired a PIN!)
-    if (this.activeCodeMemo && !cam.isBoundingBoxVisible(this.nocDesk.x, this.nocDesk.y, this.nocDesk.width, this.nocDesk.height)) {
+    // 3. South NOC Desk Beacon (shows when PIN acquired, Sentry has scanned PINs, or Boss 4 Phase 1!)
+    const activeBoss = this.activeBoss || this.bugBoss;
+    const boss4NeedsTerminal = Boolean(activeBoss?.isAlive && activeBoss instanceof CorruptedFileBoss && activeBoss.phase === 'TERMINAL_HOLD');
+    const sentryHasPins = Boolean(this.player?.hasPatchDrone && Array.isArray(this.scannedPins) && this.scannedPins.length > 0);
+    if ((this.activeCodeMemo || boss4NeedsTerminal || sentryHasPins) && !cam.isBoundingBoxVisible(this.nocDesk.x, this.nocDesk.y, this.nocDesk.width, this.nocDesk.height)) {
       drawIndicator(
         this.nocDesk.x + this.nocDesk.width / 2,
         this.nocDesk.y + this.nocDesk.height / 2,
-        CONFIG.COLORS.CONSOLE_CYAN,
-        'NOC DESK'
+        boss4NeedsTerminal ? '#22c55e' : CONFIG.COLORS.CONSOLE_CYAN,
+        boss4NeedsTerminal ? '⌨️ HOLD [E] 10s @ NOC DESK' : (sentryHasPins ? `🛸 SENTRY BATCH (${this.scannedPins.length})` : 'NOC DESK')
       );
     }
 
+    // 3.5 Boss 4 Phase 2: Offscreen Admin PIN Target Rack Beacons
+    if (activeBoss?.isAlive && activeBoss instanceof CorruptedFileBoss && activeBoss.phase === 'ADMIN_PIN_SCAN') {
+      for (const rackId of activeBoss.adminTargetRackIds) {
+        if (activeBoss.scannedAdminRackIds.has(rackId)) continue;
+        const r = this.racks.find(x => x.id === rackId);
+        if (r && !r.isDestroyed && !cam.isBoundingBoxVisible(r.x, r.y, r.width, r.height)) {
+          drawIndicator(
+            r.x + r.width / 2,
+            r.y + r.height / 2,
+            '#00f3ff',
+            `🔑 ADMIN PIN: ${r.id}`
+          );
+        }
+      }
+    }
+
     // 4. Offscreen Active Boss Radar Beacon
-    const activeBoss = this.activeBoss || this.bugBoss;
     if (activeBoss && activeBoss.isAlive && !cam.isBoundingBoxVisible(activeBoss.x - 60, activeBoss.y - 60, 120, 120)) {
+      let bossTag = `👾 ${activeBoss.name || 'BOSS'}`;
+      if (activeBoss instanceof CorruptedFileBoss) {
+        if (activeBoss.phase === 'TERMINAL_HOLD') bossTag = `🙂 ${activeBoss.name} [P1: TERMINAL]`;
+        else if (activeBoss.phase === 'ADMIN_PIN_SCAN') bossTag = `🙂 ${activeBoss.name} [P2: ${activeBoss.scannedAdminRackIds.size}/5 PINS]`;
+        else bossTag = `🙂 ${activeBoss.name} [P3: ${activeBoss.completedWraps}/${activeBoss.maxWraps} WRAPS]`;
+      } else if (activeBoss instanceof TrojanHorseBoss) {
+        bossTag = `🐴 ${activeBoss.name} [${activeBoss.hitsTaken}/${activeBoss.hitsRequired} FIREWALLS]`;
+      } else if (typeof activeBoss.completedWraps === 'number' && typeof activeBoss.maxWraps === 'number') {
+        bossTag = `👾 ${activeBoss.name || 'BOSS'} [${activeBoss.completedWraps}/${activeBoss.maxWraps}]`;
+      }
       drawIndicator(
         activeBoss.x,
         activeBoss.y,
         activeBoss.restraintColor || '#ff003c',
-        `👾 ${activeBoss.name || 'BOSS'} [${activeBoss.completedWraps}/${activeBoss.maxWraps}]`
+        bossTag
       );
     }
 
-
-
-    // 5b. Offscreen Supplies Closet Beacon (when boss is alive and gear is needed, or active fire errors require extinguisher)
+    // 5b. Offscreen Supplies Closet Beacon (when boss is alive and gear is needed, or active fire/corrupted-file errors require gear)
     const hasFireFaults = !this.hasFireExtinguisher && this.racks.some(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_OVERHEAT);
-    if (this.suppliesCloset && (activeBoss?.isAlive || hasFireFaults) && !cam.isBoundingBoxVisible(this.suppliesCloset.x, this.suppliesCloset.y, this.suppliesCloset.width, this.suppliesCloset.height)) {
+    const hasCorruptedFileFault = !(this.activeCable instanceof RackRestraintRope) && this.racks.some(r => r.isFailing && !r.isDestroyed && r.error?.type === CONFIG.ERRORS.SERVER_CORRUPTED_FILE);
+    if (this.suppliesCloset && (activeBoss?.isAlive || hasFireFaults || hasCorruptedFileFault) && !cam.isBoundingBoxVisible(this.suppliesCloset.x, this.suppliesCloset.y, this.suppliesCloset.width, this.suppliesCloset.height)) {
       let needsGear = false;
       let closetLabel = 'SUPPLIES CLOSET';
       let beaconColor = '#f59e0b';
-      if (activeBoss instanceof BugBoss && !(this.activeCable instanceof RestraintRope)) {
+      if (activeBoss?.isAlive && activeBoss instanceof BugBoss && !(this.activeCable instanceof RestraintRope)) {
         needsGear = true;
         closetLabel = '🪢 SUPPLIES CLOSET (ROPE)';
-      } else if (activeBoss instanceof ThermalGolemBoss && !this.hasFireExtinguisher) {
+      } else if (activeBoss?.isAlive && activeBoss instanceof CorruptedFileBoss && activeBoss.phase === 'ROPE_WRAP' && (!(this.activeCable instanceof RestraintRope) || this.activeCable instanceof RackRestraintRope)) {
+        needsGear = true;
+        closetLabel = '🪢 SUPPLIES CLOSET (HEAVY ROPE)';
+        beaconColor = '#22c55e';
+      } else if (activeBoss?.isAlive && activeBoss instanceof TrojanHorseBoss && (this.firewallCharges || 0) <= 0) {
+        needsGear = true;
+        closetLabel = '🔥 SUPPLIES CLOSET (FIREWALL)';
+        beaconColor = '#ef4444';
+      } else if (activeBoss?.isAlive && activeBoss instanceof ThermalGolemBoss && !this.hasFireExtinguisher) {
         needsGear = true;
         closetLabel = '🧯 SUPPLIES CLOSET (EXTINGUISHER)';
         beaconColor = '#ff5500';
@@ -13769,7 +17324,11 @@ class Game {
         needsGear = true;
         closetLabel = '🧯 SUPPLIES CLOSET (EXTINGUISHER)';
         beaconColor = '#ff5500';
-      } else if (activeBoss && !(this.activeCable instanceof ContainmentWire)) {
+      } else if (hasCorruptedFileFault && !activeBoss?.isAlive) {
+        needsGear = true;
+        closetLabel = '🪢 SUPPLIES CLOSET (EXECUTION ROPE)';
+        beaconColor = '#22c55e';
+      } else if (activeBoss?.isAlive && !(activeBoss instanceof CorruptedFileBoss) && !(activeBoss instanceof TrojanHorseBoss) && !(activeBoss instanceof GlitchedSpriteBoss) && !(this.activeCable instanceof ContainmentWire)) {
         needsGear = true;
         closetLabel = `👑 SUPPLIES CLOSET (${activeBoss.restraintName?.toUpperCase() || 'GEAR'})`;
       }
@@ -13829,16 +17388,20 @@ class Game {
         const nx = dx / dist;
         const ny = dy / dist;
 
-        // Push boss outside rack perimeter
-        boss.x += nx * overlap;
-        boss.y += ny * overlap;
+        // Trojan Horse plows through racks while CHARGING so its charge trajectory reaches Firewalls cleanly!
+        const isTrojanCharging = (boss instanceof TrojanHorseBoss && boss.state === 'CHARGING');
+        if (!isTrojanCharging) {
+          // Push boss outside rack perimeter
+          boss.x += nx * overlap;
+          boss.y += ny * overlap;
 
-        // Bounce / deflect velocity
-        if (boss.vx !== undefined && boss.vy !== undefined) {
-          const dot = boss.vx * nx + boss.vy * ny;
-          if (dot < 0) {
-            boss.vx -= 1.5 * dot * nx;
-            boss.vy -= 1.5 * dot * ny;
+          // Bounce / deflect velocity
+          if (boss.vx !== undefined && boss.vy !== undefined) {
+            const dot = boss.vx * nx + boss.vy * ny;
+            if (dot < 0) {
+              boss.vx -= 1.5 * dot * nx;
+              boss.vy -= 1.5 * dot * ny;
+            }
           }
         }
 
@@ -13855,8 +17418,10 @@ class Game {
 
           if (!rack.isFailing && !rack.isDestroyed) {
             // Pick incident based on boss archetype
-            if (boss instanceof ThermalGolemBoss) {
+            if (boss instanceof ThermalGolemBoss || boss instanceof TrojanHorseBoss) {
               rack.triggerServerOverheatError();
+            } else if (boss instanceof CorruptedFileBoss) {
+              rack.triggerCorruptedFileError();
             } else if (boss instanceof MajorVirusBoss) {
               rack.triggerServerSmallVirusError();
             } else {
